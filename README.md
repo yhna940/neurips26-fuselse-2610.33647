@@ -20,7 +20,7 @@ CPU: a constant time whatever the input, and 9–20x over one-thread `torch.logs
 Across N from 2 to 128,256 (Figure 3), FuseLSE's speedup on an H100 follows the paper's V100 curve. The
 reduced-bit kernels reproduce the authors' errors exactly but miss one cell of our pre-set rule (below).
 
-![One row of eight logits reduced by two kernels at the same memory speed. torch.compile reads it twice, once for the max and once for the sum of exp(x − max). FuseLSE reads it once and keeps a single running value, merging each new element with lse(a, b) = max(a, b) + log(1 + exp(min(a, b) − max(a, b))); both reach the same result. The merge is exact and cannot overflow because the exponent is never positive. Measured on an H100: 0.089 ms against 0.164 ms, 1.84× faster](explainer/hero.gif)
+![One logsumexp over a 512 × 128,256 float32 tensor (263 MB), with both kernels moving data at the same speed. Eager PyTorch runs four full-tensor kernels: max reads x; subtract reads x and writes x − m; exp reads that and writes another full-size copy; sum reads it. The tensor crosses GPU memory six times. FuseLSE reads x once, merging each element into one running value with lse(acc, x). Measured on an H100: eager 0.581 ms, FuseLSE 0.089 ms, 6.5× faster; torch.compile, which still reads twice, takes 0.164 ms, so FuseLSE is 1.84× faster there too](explainer/hero.gif)
 
 ![Dot plot of Table 6: milliseconds per call for FuseLSE, torch.compile, and JAX/XLA on the H100 and H200, our means against the paper's values, each within 1%](explainer/results.svg)
 

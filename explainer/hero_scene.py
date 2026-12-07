@@ -1,17 +1,16 @@
 """The scene behind explainer/hero.gif, drawn with Manim (Community Edition).
 
-One row of eight logits is reduced by two kernels that read memory at the same
-speed. torch.compile reads the row twice: once for the max m, once for the sum
-of exp(x - m). FuseLSE reads it once and keeps a single running value, merging
-each new x into it with
+One logsumexp over the paper's 512 x 128,256 float32 tensor (263 MB). Eager
+torch.logsumexp runs the textbook formula as separate kernels; four of them
+touch the whole tensor (max: read; subtract: read + write; exp: read + write;
+sum: read), so the tensor crosses GPU memory six times. FuseLSE reads it once.
+The kernel accounting is the one in build_data.py (torch.profiler and the
+Inductor source, PyTorch 2.14.1).
 
-    lse(acc, x) = max(acc, x) + log(1 + exp(min(acc, x) - max(acc, x)))
-
-as compute_lse_pair does in the authors' fused_fp32_kernel.cu. There is no
-separate max and no sum. (The real kernel runs 256 threads per row and then
-merges their results in a tree; the explainer page shows that part.) Every
-number on screen is computed from the bars shown, and the closing line is the
-measured H100 result from data.js.
+Both lanes move data at the same speed, so each kernel's sweep takes time in
+proportion to the bytes it moves: a read-and-write kernel takes twice as long
+as a read. The closing numbers are the measured H100 means from data.js,
+including torch.compile, which fuses the chain but still reads twice.
 
 Render with explainer/render_hero.sh, which runs Manim in Docker and converts
 the video to hero.gif.
@@ -20,36 +19,26 @@ the video to hero.gif.
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 
-from manim import (DOWN, LEFT, RIGHT, UP, Create, FadeIn, FadeOut, FadeTransform, LaggedStartMap, Rectangle,
-                   RoundedRectangle, Scene, SurroundingRectangle, Text, Transform, VGroup, Write)
+from manim import (DOWN, LEFT, RIGHT, UP, FadeIn, FadeOut, FadeTransform, Rectangle, RoundedRectangle, Scene,
+                   Text, Transform, VGroup, Write, linear)
 
 BG = "#1c1c1c"
 BLUE = "#3b82f6"     # FuseLSE
-YELLOW = "#fbbf24"   # torch.compile
-GREEN = "#22c55e"    # done
-GRAY = "#9ca3af"     # labels, unread bars
+YELLOW = "#fbbf24"   # eager PyTorch
+GREEN = "#22c55e"
+GRAY = "#9ca3af"
 LABEL = "#e5e5e5"
-MATH = "#fde047"
 FONT = "DejaVu Sans"
 
-X = [1.2, 0.4, 2.1, -0.3, 3.0, 0.9, 3.6, 1.5]
-STEP = 0.36  # seconds per element; both heads move at this speed
-
+UNIT = 0.95  # seconds per full-tensor transfer, the same for both lanes
 HERE = Path(__file__).resolve().parent
 
 
-def measured() -> tuple[float, float]:
+def load() -> dict:
     text = (HERE / "data.js").read_text(encoding="utf-8")
-    data = json.loads(text[text.index("{"): text.rindex("}") + 1])
-    return data["methods"]["fuselse"]["meanMs"], data["methods"]["torch_compile"]["meanMs"]
-
-
-def lse(a: float, b: float) -> float:
-    hi, lo = max(a, b), min(a, b)
-    return hi + math.log(1 + math.exp(lo - hi))
+    return json.loads(text[text.index("{"): text.rindex("}") + 1])
 
 
 def txt(s: str, size: float = 24, color: str = LABEL, weight: str = "NORMAL") -> Text:
@@ -59,101 +48,110 @@ def txt(s: str, size: float = 24, color: str = LABEL, weight: str = "NORMAL") ->
 class Hero(Scene):
     def construct(self):
         self.camera.background_color = BG
-        fus_ms, cmp_ms = measured()
+        d = load()
+        ms = {k: v["meanMs"] for k, v in d["methods"].items()}
 
-        title = txt("logsumexp of one row: two reads, or one?", 34, "#ffffff", "BOLD").to_edge(UP, buff=0.4)
+        title = txt("logsumexp over 512 × 128,256 floats: what sets the speed?", 30, "#ffffff", "BOLD") \
+            .to_edge(UP, buff=0.35)
+        sub = txt("The arithmetic is cheap. Moving the 263 MB tensor through GPU memory is not.", 21, GRAY) \
+            .next_to(title, DOWN, buff=0.18)
 
-        lanes = {}
-        for key, name, color, y, passes in (("compile", "torch.compile", YELLOW, 1.15, 2),
-                                            ("fuselse", "FuseLSE", BLUE, -1.75, 1)):
-            bars = VGroup(*[
-                Rectangle(width=0.42, height=0.25 + (v + 0.5) / 4.1 * 1.45, stroke_width=0,
-                          fill_color=GRAY, fill_opacity=0.55)
-                for v in X
-            ]).arrange(RIGHT, buff=0.2, aligned_edge=DOWN).move_to([-1.3, y, 0], aligned_edge=DOWN).shift(DOWN * 0.8)
-            values = VGroup(*[txt(f"{v:g}", 17, GRAY).next_to(b, DOWN, buff=0.12) for v, b in zip(X, bars)])
-            label = txt(name, 28, color, "BOLD").move_to([-6.9, y + 0.35, 0], aligned_edge=LEFT)
-            reads = txt(f"reads: 0 of {passes}", 20, GRAY).next_to(label, DOWN, buff=0.18, aligned_edge=LEFT)
-            box = RoundedRectangle(width=4.3, height=1.75, corner_radius=0.12, stroke_color=color, stroke_width=2,
-                                   fill_color="#262626", fill_opacity=1).move_to([4.65, y - 0.05, 0])
-            head = SurroundingRectangle(bars[0], color=color, buff=0.07, stroke_width=4)
-            lanes[key] = dict(bars=bars, values=values, label=label, reads=reads, box=box, head=head,
-                              color=color, passes=passes, y=y)
+        BAR_W, BAR_H, BX = 5.9, 0.42, -0.15
 
-        def line(key: str, row: int, s: str, size: float = 22, color: str = LABEL) -> Text:
-            L = lanes[key]
-            return txt(s, size, color).move_to(L["box"].get_left() + RIGHT * 0.25 + UP * (0.5 - row * 0.5),
+        def tensor(y: float, name: str, color: str, present: bool = True) -> VGroup:
+            body = Rectangle(width=BAR_W, height=BAR_H, stroke_color=color, stroke_width=1.5,
+                             fill_color=color, fill_opacity=0.28 if present else 0).move_to([BX, y, 0])
+            label = txt(name, 18, color).next_to(body, LEFT, buff=0.15)
+            return VGroup(body, label)
+
+        # Eager lane: x, then the two full-size intermediates it writes.
+        e_name = txt("eager PyTorch", 26, YELLOW, "BOLD").move_to([-6.85, 1.55, 0], aligned_edge=LEFT)
+        e_note = txt("9 kernels", 18, GRAY).next_to(e_name, DOWN, buff=0.12, aligned_edge=LEFT)
+        ex = tensor(1.55, "x", YELLOW)
+        e_sub = tensor(0.95, "x − m", YELLOW, present=False)
+        e_exp = tensor(0.35, "exp", YELLOW, present=False)
+        e_panel = RoundedRectangle(width=3.2, height=1.75, corner_radius=0.12, stroke_color=YELLOW, stroke_width=2,
+                                   fill_color="#262626", fill_opacity=1).move_to([5.25, 0.95, 0])
+
+        # FuseLSE lane.
+        f_name = txt("FuseLSE", 26, BLUE, "BOLD").move_to([-6.85, -1.25, 0], aligned_edge=LEFT)
+        f_note = txt("1 kernel", 18, GRAY).next_to(f_name, DOWN, buff=0.12, aligned_edge=LEFT)
+        fx = tensor(-1.25, "x", BLUE)
+        f_how = txt("one pass: acc = lse(acc, x) for every element", 17, GRAY) \
+            .next_to(fx[0], DOWN, buff=0.15, aligned_edge=LEFT)
+        f_panel = RoundedRectangle(width=3.2, height=1.2, corner_radius=0.12, stroke_color=BLUE, stroke_width=2,
+                                   fill_color="#262626", fill_opacity=1).move_to([5.25, -1.25, 0])
+
+        def panel_text(panel, row, s, size=19, color=LABEL):
+            return txt(s, size, color).move_to(panel.get_corner(UP + LEFT) + RIGHT * 0.2 + DOWN * (0.32 + row * 0.42),
                                                aligned_edge=LEFT)
 
-        c, f = lanes["compile"], lanes["fuselse"]
-        c_rows = [line("compile", 0, "max m = –"), line("compile", 1, "Σ exp(x − m) = –"),
-                  line("compile", 2, "", 19, YELLOW)]
-        f_rows = [line("fuselse", 0, "running lse = –"), line("fuselse", 1, "", 21, MATH),
-                  line("fuselse", 2, "one value, no max needed first", 18, GRAY)]
+        # The panel lines currently on screen, so each change replaces exactly one object.
+        cur = {"e_step": panel_text(e_panel, 0, "ready", 19, GRAY),
+               "e_count": panel_text(e_panel, 1, "tensor moved: 0×", 21),
+               "e_kern": panel_text(e_panel, 2, " ", 17, GRAY),
+               "f_step": panel_text(f_panel, 0, "ready", 19, GRAY),
+               "f_count": panel_text(f_panel, 1, "tensor moved: 0×", 21)}
+        where = {"e_step": (e_panel, 0, 18), "e_count": (e_panel, 1, 21), "e_kern": (e_panel, 2, 17),
+                 "f_step": (f_panel, 0, 18), "f_count": (f_panel, 1, 21)}
 
-        # 1. The problem: one row, two kernels.
-        self.play(Write(title), run_time=1.0)
-        self.play(*[LaggedStartMap(FadeIn, VGroup(*L["bars"]), lag_ratio=0.08) for L in (c, f)],
-                  *[FadeIn(VGroup(L["values"], L["label"], L["reads"], L["box"])) for L in (c, f)],
-                  *[FadeIn(r) for r in c_rows[:2] + f_rows[:1]], run_time=1.2)
-        self.wait(0.4)
+        def say(key: str, s: str, color: str = LABEL) -> FadeTransform:
+            panel, row, size = where[key]
+            new = panel_text(panel, row, s or " ", size, color)
+            anim = FadeTransform(cur[key], new)
+            cur[key] = new
+            return anim
 
-        # 2. The race. Same speed per element; torch.compile needs two sweeps.
-        def swap(old: Text, new: Text) -> Transform:
-            return Transform(old, new)
+        self.play(Write(title), run_time=0.9)
+        self.play(FadeIn(sub), FadeIn(VGroup(e_name, e_note, ex, e_sub[1], e_exp[1], e_panel, f_name, f_note, fx,
+                                             f_how, f_panel, *cur.values())), run_time=0.9)
+        self.wait(0.6)
 
-        m, s, acc = -math.inf, 0.0, None
-        self.play(Create(c["head"]), Create(f["head"]),
-                  swap(c["reads"], txt("reads: 1 of 2", 20, GRAY).move_to(c["reads"], aligned_edge=LEFT)),
-                  swap(f["reads"], txt("reads: 1 of 1", 20, GRAY).move_to(f["reads"], aligned_edge=LEFT)),
-                  FadeIn(c_rows[2].become(line("compile", 2, "pass 1: find the max", 19, YELLOW))),
-                  FadeIn(f_rows[2]), run_time=0.4)
-        for i, v in enumerate(X):
-            m = max(m, v)
-            prev, acc = acc, (v if acc is None else lse(acc, v))
-            merge = "first value" if prev is None else f"lse({prev:.2f}, {v:g}) = {acc:.2f}"
-            anims = [c["head"].animate.move_to(SurroundingRectangle(c["bars"][i], buff=0.07)),
-                     f["head"].animate.move_to(SurroundingRectangle(f["bars"][i], buff=0.07)),
-                     c["bars"][i].animate.set_fill(YELLOW, 0.45), f["bars"][i].animate.set_fill(BLUE, 0.9),
-                     swap(c_rows[0], line("compile", 0, f"max m = {m:.2f}")),
-                     swap(f_rows[0], line("fuselse", 0, f"running lse = {acc:.2f}")),
-                     swap(f_rows[1], line("fuselse", 1, merge, 21, MATH))]
-            self.play(*anims, run_time=STEP)
-        fus_done = txt(f"done: {acc:.2f}", 22, GREEN, "BOLD").next_to(f["reads"], DOWN, buff=0.16, aligned_edge=LEFT)
-        self.play(FadeOut(f["head"]), FadeIn(fus_done), f["box"].animate.set_stroke(GREEN),
-                  c["head"].animate.move_to(SurroundingRectangle(c["bars"][0], buff=0.07)),
-                  swap(c["reads"], txt("reads: 2 of 2", 20, GRAY).move_to(c["reads"], aligned_edge=LEFT)),
-                  swap(c_rows[2], line("compile", 2, "pass 2: read it all again", 19, YELLOW)), run_time=STEP)
-        for i, v in enumerate(X):
-            s += math.exp(v - m)
-            self.play(c["head"].animate.move_to(SurroundingRectangle(c["bars"][i], buff=0.07)),
-                      c["bars"][i].animate.set_fill(YELLOW, 0.9),
-                      swap(c_rows[1], line("compile", 1, f"Σ exp(x − m) = {s:.2f}")), run_time=STEP)
-        cmp_done = txt(f"done: {m + math.log(s):.2f}", 22, GREEN, "BOLD").next_to(c["reads"], DOWN, buff=0.16,
-                                                                                    aligned_edge=LEFT)
-        self.play(FadeOut(c["head"]), FadeIn(cmp_done), c["box"].animate.set_stroke(GREEN), run_time=0.4)
+        def sweep(bar: VGroup, color: str) -> Rectangle:
+            return Rectangle(width=BAR_W, height=BAR_H, stroke_width=0, fill_color=color, fill_opacity=0.85) \
+                .move_to(bar[0])
+
+        def write_bar(bar: VGroup, color: str) -> Rectangle:
+            return Rectangle(width=BAR_W, height=BAR_H, stroke_color=color, stroke_width=1.5, fill_color=color,
+                             fill_opacity=0.28).move_to(bar[0])
+
+        def grow(full: Rectangle) -> Transform:
+            """Fill `full` from its left edge at constant speed, like a kernel streaming through memory."""
+            start = full.copy().stretch_to_fit_width(0.01).align_to(full, LEFT)
+            self.add(start)
+            return Transform(start, full, rate_func=linear)
+
+        # (step label, bars read, bars written, transfers after this kernel)
+        kernels = [("1  max: read x", [ex], [], 1),
+                   ("2  x − m: read + write", [ex], [e_sub], 3),
+                   ("3  exp: read + write", [e_sub], [e_exp], 5),
+                   ("4  sum, log: read", [e_exp], [], 6)]
+        for i, (label, reads, writes, count) in enumerate(kernels):
+            labels = [say("e_step", label, YELLOW), say("e_kern", "writes a full-size copy" if writes else "", GRAY)]
+            if i == 0:
+                labels.append(say("f_step", "lse merge: read x", BLUE))
+            self.play(*labels, run_time=0.25)
+            r_ovl = [sweep(b, YELLOW) for b in reads]
+            w_new = [write_bar(b, YELLOW) for b in writes]
+            grows = [grow(o) for o in r_ovl + w_new]
+            if i == 0:  # FuseLSE's single read runs alongside eager's first kernel
+                f_grow = grow(sweep(fx, BLUE))
+                grows.append(f_grow)
+            self.play(*grows, run_time=UNIT * (len(reads) + len(writes)))
+            outs = [FadeOut(g.mobject) for g in grows[:len(r_ovl)]] + [say("e_count", f"tensor moved: {count}×")]
+            if i == 0:
+                outs += [FadeOut(f_grow.mobject), say("f_count", "tensor moved: 1×"), say("f_step", "done", GREEN),
+                         f_panel.animate.set_stroke(GREEN)]
+            self.play(*outs, run_time=0.25)
+        self.play(say("e_step", "done", GREEN), say("e_kern", ""), e_panel.animate.set_stroke(GREEN), run_time=0.3)
         self.wait(0.8)
 
-        # 3. From the concrete merge to the general rule.
-        keep = f_rows[1]
-        rest = VGroup(title, *[VGroup(L["bars"], L["values"], L["label"], L["reads"], L["box"]) for L in (c, f)],
-                      *c_rows, f_rows[0], f_rows[2], fus_done, cmp_done)
-        rule = txt("lse(a, b) = max(a, b) + log(1 + exp(min(a, b) − max(a, b)))", 30, MATH).move_to(UP * 1.9)
-        self.play(FadeOut(rest), run_time=0.6)
-        self.play(FadeTransform(keep, rule), run_time=0.8)
-        why = VGroup(
-            txt("Exact: factor e^max out of e^a + e^b.", 24),
-            txt("Safe: min − max ≤ 0, so exp(·) ≤ 1. No max pass needed.", 24),
-            txt("Any order gives the same sum, so one running value per thread works.", 24),
-        ).arrange(DOWN, buff=0.32, aligned_edge=LEFT).next_to(rule, DOWN, buff=0.6)
-        self.play(LaggedStartMap(FadeIn, why, lag_ratio=0.35), run_time=1.5)
-        self.wait(1.2)
-
-        # 4. What it buys on real hardware.
-        result = VGroup(
-            txt("Measured on an H100, 512 × 128,256 float32:", 24, GRAY),
-            txt(f"FuseLSE {fus_ms:.3f} ms  vs  torch.compile {cmp_ms:.3f} ms:  {cmp_ms / fus_ms:.2f}× faster",
-                28, "#ffffff", "BOLD"),
-        ).arrange(DOWN, buff=0.2).to_edge(DOWN, buff=0.55)
-        self.play(FadeIn(result, shift=UP * 0.2), run_time=0.8)
+        # The measured result.
+        res = VGroup(
+            txt(f"Measured on an H100: eager {ms['eager']:.3f} ms, FuseLSE {ms['fuselse']:.3f} ms: "
+                f"{ms['eager'] / ms['fuselse']:.1f}× faster.", 23, "#ffffff", "BOLD"),
+            txt(f"torch.compile fuses the chain but still reads x twice: {ms['torch_compile']:.3f} ms, "
+                f"so FuseLSE is {ms['torch_compile'] / ms['fuselse']:.2f}× faster there too.", 19, LABEL),
+        ).arrange(DOWN, buff=0.14).to_edge(DOWN, buff=0.45)
+        self.play(FadeIn(res, shift=UP * 0.15), run_time=0.8)
         self.wait(3)
