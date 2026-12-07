@@ -28,14 +28,9 @@
     <p class="lede">On a large vocabulary, logsumexp is limited by how fast the GPU can read memory, not by arithmetic. FuseLSE reads each row once. We re-ran the paper’s H100 and H200 benchmarks with the authors’ kernel, and every time lands within 1% of the paper.</p>
   </section>
 
-  <figure class="hero" aria-labelledby="race-cap">
-    <div class="race-head">
-      <span class="clock-label">GPU time</span>
-      <output class="clock" id="clock">0.000 ms</output>
-      <button type="button" class="btn" id="replay">Replay</button>
-    </div>
-    <div class="race-scroll"><svg id="race" viewBox="0 0 1000 330" role="img" aria-labelledby="race-cap"></svg></div>
-    <figcaption id="race-cap">One logsumexp call over a 512&thinsp;×&thinsp;128,256 float32 tensor (263&nbsp;MB) on an H100, slowed down about 11,000 times. Each lane ends at the method’s measured time. The bar is the tensor; a sweep across it is one full trip through GPU memory, and the thin track below fills when the sweep also writes a full-size result. Sweep lengths are split in proportion to the bytes they move; eager’s five small kernels, which touch only 512 values, are folded in.</figcaption>
+  <figure class="hero video" aria-labelledby="race-cap">
+    <video class="clip" src="media/Race.mp4" poster="media/Race.png" muted loop playsinline controls preload="metadata" aria-describedby="race-cap"></video>
+    <figcaption id="race-cap">One logsumexp call over a 512&thinsp;×&thinsp;128,256 float32 tensor (263&nbsp;MB) on an H100, slowed down 10,000 times. Each lane ends at the method’s measured time, and its bar fills once per full trip of the tensor through GPU memory: six for eager PyTorch, two for <code>torch.compile</code>, one for FuseLSE. The trips are counted from the kernels each method launches (PyTorch 2.14.1); eager’s five small kernels, which touch only 512 values, are left out.</figcaption>
   </figure>
 
   <section class="prose" aria-labelledby="why">
@@ -58,11 +53,9 @@
     <p>The price is arithmetic: one exp and one log per element, where a two-pass kernel needs one exp. On a GPU that is free, because the exp and log run on special function units while the kernel waits on memory anyway. On a CPU it is not, which is where the paper’s second kernel comes in.</p>
   </section>
 
-  <figure class="mech wide" aria-labelledby="fold-cap">
-    <div class="seg"><button type="button" class="btn" id="fold-play">Play</button></div>
-    <div class="fold-scroll"><svg id="fold" viewBox="0 0 760 300" role="img" aria-labelledby="fold-cap"></svg></div>
-    <p class="mech-step" id="fold-step" aria-live="polite">Press Play to merge eight values the way the kernel does.</p>
-    <figcaption id="fold-cap">Eight sample values, merged pairwise in a tree. The real kernel does the same over 128,256 values per row, with 256 threads per row.</figcaption>
+  <figure class="video wide" aria-labelledby="fold-cap">
+    <video class="clip" src="media/Fold.mp4" poster="media/Fold.png" muted loop playsinline controls preload="metadata" aria-describedby="fold-cap"></video>
+    <figcaption id="fold-cap">Eight sample values merged pairwise in a tree, with the arithmetic of each merge on screen. The real kernel does the same over 128,256 values per row, with 256 threads per row: each thread folds its values, then threads merge inside a warp and warps inside the block.</figcaption>
   </figure>
 
   <section class="prose" aria-labelledby="found">
@@ -97,6 +90,11 @@
     <p>Within each bin the correction is a constant, so some error is left over. That is the price: errors around 10<sup>−3</sup> instead of 10<sup>−6</sup>.</p>
     <p>We built the authors’ CPU kernel with their flags and ran both of the paper’s CPU tables, one thread each, at 128 rows of 128,256 values. The errors match Table 4 on all nine inputs, most of them to within 3%, so the accuracy claim is <span id="intlse-accuracy">verified</span>. The speed shows Table 5’s pattern. PyTorch slows down as more values underflow, and IntLSE takes the same time on every input. Our CPU is <span id="intlse-cpu"></span>, not the paper’s Xeon Gold 6148, so the times themselves are not compared.</p>
   </section>
+
+  <figure class="video wide" aria-labelledby="intlse-cap">
+    <video class="clip" src="media/IntLSE.mp4" poster="media/IntLSE.png" muted loop playsinline controls preload="metadata" aria-describedby="intlse-cap"></video>
+    <figcaption id="intlse-cap">IntLSE’s merge in base 2, step by step: the whole part of z becomes a right shift, two straight lines stand in for 2<sup>f</sup> and log<sub>2</sub>(1&nbsp;+&nbsp;u), and the authors’ 64-entry table (<code>LUT64</code> in <code>lse_kernel_simd.c</code>) adds back what the lines miss.</figcaption>
+  </figure>
 
   <figure class="chart wide" aria-labelledby="cpu-cap">
     <ul class="legend" id="cpu-legend"></ul>

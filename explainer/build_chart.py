@@ -17,10 +17,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "results.svg"
 
-# The explainer's palette (style.css); validated as a categorical set on #F7F8FA.
-COLOR = {"fuselse": "#2F5BD3", "torch_compile": "#C07A12", "xla": "#3F8F5A"}
+# The explainer's palette (style.css), validated as a categorical set on the dark #1c1c1c surface.
+COLOR = {"fuselse": "#3b82f6", "torch_compile": "#ec4899", "xla": "#16a34a"}
 LABEL = {"fuselse": "FuseLSE", "torch_compile": "torch.compile", "xla": "JAX/XLA"}
-INK, GRAPHITE, RULE, PAPER = "#17202B", "#586473", "#C9D0D8", "#F7F8FA"
+INK, GRAPHITE, RULE, PAPER = "#ececec", "#a3a3a3", "#404040", "#1c1c1c"
 FONT = "-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
 
 
@@ -44,7 +44,7 @@ def main() -> int:
          '<title id="t">Table 6, reproduced</title>',
          f'<desc id="d">Milliseconds per logsumexp call at 512 x 128,256 float32: measured means against the paper, '
          f'for FuseLSE, torch.compile, and JAX/XLA on {", ".join(g["family"] for g in gpus)}.</desc>',
-         f'<rect width="{W}" height="{H}" fill="#EEF1F4"/>',
+         f'<rect width="{W}" height="{H}" fill="#1c1c1c"/>',
          f'<text x="40" y="44" font-size="24" font-weight="700" fill="{INK}">Table 6, reproduced: milliseconds per call</text>',
          f'<text x="40" y="70" font-size="15" fill="{GRAPHITE}">512 × 128,256 float32. Filled dot: our mean, whisker ±1 std. '
          'Ring: the paper. Lower is faster.</text>']

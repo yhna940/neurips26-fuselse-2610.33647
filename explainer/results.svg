@@ -1,58 +1,58 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="388" viewBox="0 0 960 388" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-labelledby="t d">
 <title id="t">Table 6, reproduced</title>
 <desc id="d">Milliseconds per logsumexp call at 512 x 128,256 float32: measured means against the paper, for FuseLSE, torch.compile, and JAX/XLA on H100, H200.</desc>
-<rect width="960" height="388" fill="#EEF1F4"/>
-<text x="40" y="44" font-size="24" font-weight="700" fill="#17202B">Table 6, reproduced: milliseconds per call</text>
-<text x="40" y="70" font-size="15" fill="#586473">512 × 128,256 float32. Filled dot: our mean, whisker ±1 std. Ring: the paper. Lower is faster.</text>
-<text x="194" y="114.0" font-size="16" text-anchor="end" fill="#17202B">FuseLSE</text>
-<line x1="210" x2="646" y1="109.0" y2="109.0" stroke="#C9D0D8" stroke-dasharray="2 4"/>
-<line x1="396.6" x2="396.7" y1="109.0" y2="109.0" stroke="#2F5BD3" stroke-width="2"/>
-<circle cx="397.7" cy="109.0" r="8" fill="none" stroke="#17202B" stroke-width="2"/>
-<circle cx="396.7" cy="109.0" r="5.5" fill="#2F5BD3" stroke="#F7F8FA" stroke-width="2"/>
-<text x="658" y="114.0" font-size="14" fill="#586473">0.0889 ms (paper 0.0894, -0.6%)</text>
-<text x="194" y="148.0" font-size="16" text-anchor="end" fill="#17202B">torch.compile</text>
-<line x1="210" x2="646" y1="143.0" y2="143.0" stroke="#C9D0D8" stroke-dasharray="2 4"/>
-<line x1="552.6" x2="554.4" y1="143.0" y2="143.0" stroke="#C07A12" stroke-width="2"/>
-<circle cx="552.3" cy="143.0" r="8" fill="none" stroke="#17202B" stroke-width="2"/>
-<circle cx="553.5" cy="143.0" r="5.5" fill="#C07A12" stroke="#F7F8FA" stroke-width="2"/>
-<text x="658" y="148.0" font-size="14" fill="#586473">0.1636 ms (paper 0.1630, +0.3%)</text>
-<text x="194" y="182.0" font-size="16" text-anchor="end" fill="#17202B">JAX/XLA</text>
-<line x1="210" x2="646" y1="177.0" y2="177.0" stroke="#C9D0D8" stroke-dasharray="2 4"/>
-<line x1="596.0" x2="601.2" y1="177.0" y2="177.0" stroke="#3F8F5A" stroke-width="2"/>
-<circle cx="596.4" cy="177.0" r="8" fill="none" stroke="#17202B" stroke-width="2"/>
-<circle cx="598.6" cy="177.0" r="5.5" fill="#3F8F5A" stroke="#F7F8FA" stroke-width="2"/>
-<text x="658" y="182.0" font-size="14" fill="#586473">0.1851 ms (paper 0.1840, +0.6%)</text>
-<text x="40" y="149.0" font-size="18" font-weight="700" fill="#17202B">H100</text>
-<line x1="40" x2="920" y1="207.0" y2="207.0" stroke="#C9D0D8"/>
-<text x="194" y="242.0" font-size="16" text-anchor="end" fill="#17202B">FuseLSE</text>
-<line x1="210" x2="646" y1="237.0" y2="237.0" stroke="#C9D0D8" stroke-dasharray="2 4"/>
-<line x1="350.6" x2="350.9" y1="237.0" y2="237.0" stroke="#2F5BD3" stroke-width="2"/>
-<circle cx="351.5" cy="237.0" r="8" fill="none" stroke="#17202B" stroke-width="2"/>
-<circle cx="350.7" cy="237.0" r="5.5" fill="#2F5BD3" stroke="#F7F8FA" stroke-width="2"/>
-<text x="658" y="242.0" font-size="14" fill="#586473">0.0670 ms (paper 0.0674, -0.6%)</text>
-<text x="194" y="276.0" font-size="16" text-anchor="end" fill="#17202B">torch.compile</text>
-<line x1="210" x2="646" y1="271.0" y2="271.0" stroke="#C9D0D8" stroke-dasharray="2 4"/>
-<line x1="462.6" x2="463.0" y1="271.0" y2="271.0" stroke="#C07A12" stroke-width="2"/>
-<circle cx="462.0" cy="271.0" r="8" fill="none" stroke="#17202B" stroke-width="2"/>
-<circle cx="462.8" cy="271.0" r="5.5" fill="#C07A12" stroke="#F7F8FA" stroke-width="2"/>
-<text x="658" y="276.0" font-size="14" fill="#586473">0.1204 ms (paper 0.1200, +0.3%)</text>
-<text x="194" y="310.0" font-size="16" text-anchor="end" fill="#17202B">JAX/XLA</text>
-<line x1="210" x2="646" y1="305.0" y2="305.0" stroke="#C9D0D8" stroke-dasharray="2 4"/>
-<line x1="488.5" x2="490.6" y1="305.0" y2="305.0" stroke="#3F8F5A" stroke-width="2"/>
-<circle cx="491.4" cy="305.0" r="8" fill="none" stroke="#17202B" stroke-width="2"/>
-<circle cx="489.5" cy="305.0" r="5.5" fill="#3F8F5A" stroke="#F7F8FA" stroke-width="2"/>
-<text x="658" y="310.0" font-size="14" fill="#586473">0.1331 ms (paper 0.1340, -0.7%)</text>
-<text x="40" y="277.0" font-size="18" font-weight="700" fill="#17202B">H200</text>
-<line x1="210" x2="630" y1="332" y2="332" stroke="#586473"/>
-<line x1="210.0" x2="210.0" y1="332" y2="337" stroke="#586473"/>
-<text x="210.0" y="354" font-size="14" text-anchor="middle" fill="#586473">0.00 ms</text>
-<line x1="315.0" x2="315.0" y1="332" y2="337" stroke="#586473"/>
-<text x="315.0" y="354" font-size="14" text-anchor="middle" fill="#586473">0.05 ms</text>
-<line x1="420.0" x2="420.0" y1="332" y2="337" stroke="#586473"/>
-<text x="420.0" y="354" font-size="14" text-anchor="middle" fill="#586473">0.10 ms</text>
-<line x1="525.0" x2="525.0" y1="332" y2="337" stroke="#586473"/>
-<text x="525.0" y="354" font-size="14" text-anchor="middle" fill="#586473">0.15 ms</text>
-<line x1="630.0" x2="630.0" y1="332" y2="337" stroke="#586473"/>
-<text x="630.0" y="354" font-size="14" text-anchor="middle" fill="#586473">0.20 ms</text>
-<text x="40" y="380" font-size="14" fill="#586473">Eager PyTorch is off this scale; Table 6 gives no milliseconds for it. Source: results/*.json; see REPORT.md.</text>
+<rect width="960" height="388" fill="#1c1c1c"/>
+<text x="40" y="44" font-size="24" font-weight="700" fill="#ececec">Table 6, reproduced: milliseconds per call</text>
+<text x="40" y="70" font-size="15" fill="#a3a3a3">512 × 128,256 float32. Filled dot: our mean, whisker ±1 std. Ring: the paper. Lower is faster.</text>
+<text x="194" y="114.0" font-size="16" text-anchor="end" fill="#ececec">FuseLSE</text>
+<line x1="210" x2="646" y1="109.0" y2="109.0" stroke="#404040" stroke-dasharray="2 4"/>
+<line x1="396.6" x2="396.7" y1="109.0" y2="109.0" stroke="#3b82f6" stroke-width="2"/>
+<circle cx="397.7" cy="109.0" r="8" fill="none" stroke="#ececec" stroke-width="2"/>
+<circle cx="396.7" cy="109.0" r="5.5" fill="#3b82f6" stroke="#1c1c1c" stroke-width="2"/>
+<text x="658" y="114.0" font-size="14" fill="#a3a3a3">0.0889 ms (paper 0.0894, -0.6%)</text>
+<text x="194" y="148.0" font-size="16" text-anchor="end" fill="#ececec">torch.compile</text>
+<line x1="210" x2="646" y1="143.0" y2="143.0" stroke="#404040" stroke-dasharray="2 4"/>
+<line x1="552.6" x2="554.4" y1="143.0" y2="143.0" stroke="#ec4899" stroke-width="2"/>
+<circle cx="552.3" cy="143.0" r="8" fill="none" stroke="#ececec" stroke-width="2"/>
+<circle cx="553.5" cy="143.0" r="5.5" fill="#ec4899" stroke="#1c1c1c" stroke-width="2"/>
+<text x="658" y="148.0" font-size="14" fill="#a3a3a3">0.1636 ms (paper 0.1630, +0.3%)</text>
+<text x="194" y="182.0" font-size="16" text-anchor="end" fill="#ececec">JAX/XLA</text>
+<line x1="210" x2="646" y1="177.0" y2="177.0" stroke="#404040" stroke-dasharray="2 4"/>
+<line x1="596.0" x2="601.2" y1="177.0" y2="177.0" stroke="#16a34a" stroke-width="2"/>
+<circle cx="596.4" cy="177.0" r="8" fill="none" stroke="#ececec" stroke-width="2"/>
+<circle cx="598.6" cy="177.0" r="5.5" fill="#16a34a" stroke="#1c1c1c" stroke-width="2"/>
+<text x="658" y="182.0" font-size="14" fill="#a3a3a3">0.1851 ms (paper 0.1840, +0.6%)</text>
+<text x="40" y="149.0" font-size="18" font-weight="700" fill="#ececec">H100</text>
+<line x1="40" x2="920" y1="207.0" y2="207.0" stroke="#404040"/>
+<text x="194" y="242.0" font-size="16" text-anchor="end" fill="#ececec">FuseLSE</text>
+<line x1="210" x2="646" y1="237.0" y2="237.0" stroke="#404040" stroke-dasharray="2 4"/>
+<line x1="350.6" x2="350.9" y1="237.0" y2="237.0" stroke="#3b82f6" stroke-width="2"/>
+<circle cx="351.5" cy="237.0" r="8" fill="none" stroke="#ececec" stroke-width="2"/>
+<circle cx="350.7" cy="237.0" r="5.5" fill="#3b82f6" stroke="#1c1c1c" stroke-width="2"/>
+<text x="658" y="242.0" font-size="14" fill="#a3a3a3">0.0670 ms (paper 0.0674, -0.6%)</text>
+<text x="194" y="276.0" font-size="16" text-anchor="end" fill="#ececec">torch.compile</text>
+<line x1="210" x2="646" y1="271.0" y2="271.0" stroke="#404040" stroke-dasharray="2 4"/>
+<line x1="462.6" x2="463.0" y1="271.0" y2="271.0" stroke="#ec4899" stroke-width="2"/>
+<circle cx="462.0" cy="271.0" r="8" fill="none" stroke="#ececec" stroke-width="2"/>
+<circle cx="462.8" cy="271.0" r="5.5" fill="#ec4899" stroke="#1c1c1c" stroke-width="2"/>
+<text x="658" y="276.0" font-size="14" fill="#a3a3a3">0.1204 ms (paper 0.1200, +0.3%)</text>
+<text x="194" y="310.0" font-size="16" text-anchor="end" fill="#ececec">JAX/XLA</text>
+<line x1="210" x2="646" y1="305.0" y2="305.0" stroke="#404040" stroke-dasharray="2 4"/>
+<line x1="488.5" x2="490.6" y1="305.0" y2="305.0" stroke="#16a34a" stroke-width="2"/>
+<circle cx="491.4" cy="305.0" r="8" fill="none" stroke="#ececec" stroke-width="2"/>
+<circle cx="489.5" cy="305.0" r="5.5" fill="#16a34a" stroke="#1c1c1c" stroke-width="2"/>
+<text x="658" y="310.0" font-size="14" fill="#a3a3a3">0.1331 ms (paper 0.1340, -0.7%)</text>
+<text x="40" y="277.0" font-size="18" font-weight="700" fill="#ececec">H200</text>
+<line x1="210" x2="630" y1="332" y2="332" stroke="#a3a3a3"/>
+<line x1="210.0" x2="210.0" y1="332" y2="337" stroke="#a3a3a3"/>
+<text x="210.0" y="354" font-size="14" text-anchor="middle" fill="#a3a3a3">0.00 ms</text>
+<line x1="315.0" x2="315.0" y1="332" y2="337" stroke="#a3a3a3"/>
+<text x="315.0" y="354" font-size="14" text-anchor="middle" fill="#a3a3a3">0.05 ms</text>
+<line x1="420.0" x2="420.0" y1="332" y2="337" stroke="#a3a3a3"/>
+<text x="420.0" y="354" font-size="14" text-anchor="middle" fill="#a3a3a3">0.10 ms</text>
+<line x1="525.0" x2="525.0" y1="332" y2="337" stroke="#a3a3a3"/>
+<text x="525.0" y="354" font-size="14" text-anchor="middle" fill="#a3a3a3">0.15 ms</text>
+<line x1="630.0" x2="630.0" y1="332" y2="337" stroke="#a3a3a3"/>
+<text x="630.0" y="354" font-size="14" text-anchor="middle" fill="#a3a3a3">0.20 ms</text>
+<text x="40" y="380" font-size="14" fill="#a3a3a3">Eager PyTorch is off this scale; Table 6 gives no milliseconds for it. Source: results/*.json; see REPORT.md.</text>
 </svg>

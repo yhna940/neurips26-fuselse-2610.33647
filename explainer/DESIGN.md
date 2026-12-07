@@ -1,5 +1,14 @@
 # Explainer design notes
 
+## Revision, 2026-12-07: dark theme and Manim figures
+
+At the author's request the page moved to a 3Blue1Brown-style dark look, and the explanatory figures became Manim videos:
+
+- Surface `#1c1c1c`, panels `#262626`, ink `#ececec`, graphite `#a3a3a3`, rules `#404040`.
+- Methods: eager `#d97706`, compile `#ec4899`, xla `#16a34a`, fuselse `#3b82f6`. `validate_palette.py --mode dark --surface #1c1c1c --pairs all` passes; the xla/eager pair is a CVD WARN (ΔE 6.2), legal because every series is labelled.
+- The race, the fold, and a new IntLSE figure are Manim scenes (`figures.py`), rendered to `media/` and shown as muted looping videos with controls. They play only while on screen, and never on their own under reduced motion. The data charts stay interactive SVG, recoloured.
+- The race and fold notes below still describe what the videos show; the token values above them are superseded.
+
 ## Brief
 
 - **Subject**: logsumexp over a vocabulary-sized row, and the GPU memory wall.

@@ -18,31 +18,12 @@ the video to hero.gif.
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 from manim import (DOWN, LEFT, RIGHT, UP, FadeIn, FadeOut, FadeTransform, Rectangle, RoundedRectangle, Scene,
-                   Text, Transform, VGroup, Write, linear)
+                   Transform, VGroup, Write, linear)
 
-BG = "#1c1c1c"
-BLUE = "#3b82f6"     # FuseLSE
-YELLOW = "#fbbf24"   # eager PyTorch
-GREEN = "#22c55e"
-GRAY = "#9ca3af"
-LABEL = "#e5e5e5"
-FONT = "DejaVu Sans"
+from mstyle import BG, EAGER as YELLOW, FUSELSE as BLUE, GRAY, GREEN, LABEL, load, txt
 
 UNIT = 0.95  # seconds per full-tensor transfer, the same for both lanes
-HERE = Path(__file__).resolve().parent
-
-
-def load() -> dict:
-    text = (HERE / "data.js").read_text(encoding="utf-8")
-    return json.loads(text[text.index("{"): text.rindex("}") + 1])
-
-
-def txt(s: str, size: float = 24, color: str = LABEL, weight: str = "NORMAL") -> Text:
-    return Text(s, font=FONT, font_size=size, color=color, weight=weight)
 
 
 class Hero(Scene):
@@ -51,7 +32,7 @@ class Hero(Scene):
         d = load()
         ms = {k: v["meanMs"] for k, v in d["methods"].items()}
 
-        title = txt("logsumexp over 512 × 128,256 floats: what sets the speed?", 30, "#ffffff", "BOLD") \
+        title = txt("logsumexp over 512 × 128,256 floats: what sets the speed?", 27, "#ffffff", "BOLD") \
             .to_edge(UP, buff=0.35)
         sub = txt("The arithmetic is cheap. Moving the 263 MB tensor through GPU memory is not.", 21, GRAY) \
             .next_to(title, DOWN, buff=0.18)
