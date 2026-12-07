@@ -1,0 +1,34 @@
+GPU: NVIDIA H100 80GB HBM3
+Compiling kernels...
+Done.
+
+Config: T=1024, GPU iters=50
+Loading GPT-2 tokenizer and backbone...
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 148/148 [00:00<00:00, 30868.08it/s]
+
+==========================================================================================
+     Model        V   B | gpu_torch gpu_fused   gpu_int |  lse%   err_int
+------------------------------------------------------------------------------------------
+
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 148/148 [00:00<00:00, 14116.13it/s]
+   Llama-2   32,000   8 |     2.51      0.39      0.45 | 99.4%   0.00593
+
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 148/148 [00:00<00:00, 13882.83it/s]
+     GPT-2   50,257   8 |     3.77      0.59      0.63 | 99.6%   0.01322
+
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 148/148 [00:00<00:00, 18584.43it/s]
+   Llama-3  128,256   4 |     4.54      0.70      0.73 | 99.6%   0.01059
+
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 148/148 [00:00<00:00, 13133.27it/s]
+     Gemma  256,128   2 |     4.45      0.69      0.71 | 99.7%   0.01347
+
+Saved JSON to /root/fuselse/experiment_rlhf_logsumexp/outputs/rlhf_results.json
+Saved GPU table to /root/fuselse/experiment_rlhf_logsumexp/outputs/rlhf_table.tex
+Done.

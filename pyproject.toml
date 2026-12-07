@@ -1,0 +1,23 @@
+[project]
+name = "fuselse-2610-33647"
+version = "0.1.0"
+description = "Reproduction of FuseLSE Table 6 (arXiv 2610.33647)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "jax[cuda13]>=0.12.1",
+  "modal",
+  "ninja",
+  "numpy",
+  "torch",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu130" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true

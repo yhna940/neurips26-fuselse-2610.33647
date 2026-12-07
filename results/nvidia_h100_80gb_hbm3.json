@@ -1,0 +1,398 @@
+{
+  "paper": {
+    "arxiv": "2610.33647v3",
+    "title": "Speeding up Log-Sum-Exp: Kernel Fusion at the Memory Wall, Integer Arithmetic at the Compute Wall",
+    "source": "Table 6 (Appendix A.2), page 15; hackathon card data/p/2610.33647.json",
+    "shape": {
+      "B": 512,
+      "N": 128256,
+      "dtype": "float32"
+    },
+    "latency_ms": {
+      "V100": {
+        "fuselse": 0.31,
+        "torch_compile": 0.605,
+        "xla": 0.651
+      },
+      "H100": {
+        "fuselse": 0.0894,
+        "torch_compile": 0.163,
+        "xla": 0.184
+      },
+      "H200": {
+        "fuselse": 0.0674,
+        "torch_compile": 0.12,
+        "xla": 0.134
+      }
+    },
+    "speedup_vs_torch_compile": [
+      1.8,
+      2.1
+    ],
+    "speedup_vs_eager_torch_logsumexp": [
+      6.3,
+      6.9
+    ],
+    "eager_ms": null,
+    "note": "Eager absolute milliseconds are not reported in Table 6. B300 is omitted; the card says the toolchain does not support it."
+  },
+  "env": {
+    "gpu_name": "NVIDIA H100 80GB HBM3",
+    "gpu_capability": [
+      9,
+      0
+    ],
+    "gpu_memory_bytes": 85031190528,
+    "driver": null,
+    "cuda_torch": "13.0",
+    "nvcc": "Cuda compilation tools, release 13.0, V13.0.88",
+    "torch": "2.14.1+cu130",
+    "triton": "3.8.0",
+    "python": "3.12.15",
+    "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.39",
+    "fuselse_commit": "5a4d9129ab49efd7b916b9f5c2b0cdef0fd1ff4f",
+    "fuselse_license": "MIT"
+  },
+  "config": {
+    "runs": 3,
+    "warmup": 20,
+    "iters": 100,
+    "shapes": [
+      {
+        "B": 512,
+        "N": 128256
+      }
+    ],
+    "primary_method": "fuselse",
+    "primary_method_meaning": "onepass_lse_float, the non-robust single-pass kernel. experiment_microbenchmark calls this entry point. benchmark.py's public wrapper (robust=True) is fuselse_robust_wrapper.",
+    "timing": "CUDA events. Each run warms up, then records one event range around `iters` calls and divides by iters. torch.compile's first call is outside that range.",
+    "independent_runs": "Repeated warmup+timed loops in one process, same tensor, so std is measurement noise rather than input noise."
+  },
+  "compiler_retry": null,
+  "correctness": [
+    {
+      "B": 32,
+      "N": 4096,
+      "seed": 0,
+      "distribution": "uniform_-100_0",
+      "fuselse_kernel": {
+        "max_abs": 7.152557373046875e-07,
+        "mean_abs": 2.5331974029541016e-07,
+        "max_rel_vs_abs_ge_1e-6": 1.9253171501532051e-07
+      },
+      "fuselse_robust_wrapper": {
+        "max_abs": 7.152557373046875e-07,
+        "mean_abs": 2.5331974029541016e-07,
+        "max_rel_vs_abs_ge_1e-6": 1.9253171501532051e-07
+      }
+    },
+    {
+      "B": 32,
+      "N": 4096,
+      "seed": 1,
+      "distribution": "uniform_-100_0",
+      "fuselse_kernel": {
+        "max_abs": 4.76837158203125e-07,
+        "mean_abs": 2.60770320892334e-07,
+        "max_rel_vs_abs_ge_1e-6": 1.3184731528781413e-07
+      },
+      "fuselse_robust_wrapper": {
+        "max_abs": 4.76837158203125e-07,
+        "mean_abs": 2.60770320892334e-07,
+        "max_rel_vs_abs_ge_1e-6": 1.3184731528781413e-07
+      }
+    },
+    {
+      "B": 32,
+      "N": 4096,
+      "seed": 2,
+      "distribution": "uniform_-100_0",
+      "fuselse_kernel": {
+        "max_abs": 4.76837158203125e-07,
+        "mean_abs": 2.60770320892334e-07,
+        "max_rel_vs_abs_ge_1e-6": 1.4597769393276394e-07
+      },
+      "fuselse_robust_wrapper": {
+        "max_abs": 4.76837158203125e-07,
+        "mean_abs": 2.60770320892334e-07,
+        "max_rel_vs_abs_ge_1e-6": 1.4597769393276394e-07
+      }
+    },
+    {
+      "B": 128,
+      "N": 32768,
+      "seed": 0,
+      "distribution": "uniform_-100_0",
+      "fuselse_kernel": {
+        "max_abs": 9.5367431640625e-07,
+        "mean_abs": 6.332993507385254e-07,
+        "max_rel_vs_abs_ge_1e-6": 1.6647801714952948e-07
+      },
+      "fuselse_robust_wrapper": {
+        "max_abs": 9.5367431640625e-07,
+        "mean_abs": 6.332993507385254e-07,
+        "max_rel_vs_abs_ge_1e-6": 1.6647801714952948e-07
+      }
+    },
+    {
+      "B": 128,
+      "N": 32768,
+      "seed": 1,
+      "distribution": "uniform_-100_0",
+      "fuselse_kernel": {
+        "max_abs": 9.5367431640625e-07,
+        "mean_abs": 6.295740604400635e-07,
+        "max_rel_vs_abs_ge_1e-6": 1.6655883428029483e-07
+      },
+      "fuselse_robust_wrapper": {
+        "max_abs": 9.5367431640625e-07,
+        "mean_abs": 6.295740604400635e-07,
+        "max_rel_vs_abs_ge_1e-6": 1.6655883428029483e-07
+      }
+    },
+    {
+      "B": 128,
+      "N": 32768,
+      "seed": 2,
+      "distribution": "uniform_-100_0",
+      "fuselse_kernel": {
+        "max_abs": 9.5367431640625e-07,
+        "mean_abs": 6.444752216339111e-07,
+        "max_rel_vs_abs_ge_1e-6": 1.6678987435625459e-07
+      },
+      "fuselse_robust_wrapper": {
+        "max_abs": 9.5367431640625e-07,
+        "mean_abs": 6.444752216339111e-07,
+        "max_rel_vs_abs_ge_1e-6": 1.6678987435625459e-07
+      }
+    },
+    {
+      "B": 512,
+      "N": 256,
+      "seed": 0,
+      "distribution": "uniform_-100_0",
+      "fuselse_kernel": {
+        "max_abs": 5.066394805908203e-07,
+        "mean_abs": 1.9911385606974363e-07,
+        "max_rel_vs_abs_ge_1e-6": 7.1123540692497045e-06
+      },
+      "fuselse_robust_wrapper": {
+        "max_abs": 5.066394805908203e-07,
+        "mean_abs": 1.9911385606974363e-07,
+        "max_rel_vs_abs_ge_1e-6": 7.1123540692497045e-06
+      }
+    },
+    {
+      "B": 512,
+      "N": 256,
+      "seed": 1,
+      "distribution": "uniform_-100_0",
+      "fuselse_kernel": {
+        "max_abs": 5.364418029785156e-07,
+        "mean_abs": 1.9757499103434384e-07,
+        "max_rel_vs_abs_ge_1e-6": 2.0244338884367608e-05
+      },
+      "fuselse_robust_wrapper": {
+        "max_abs": 5.364418029785156e-07,
+        "mean_abs": 1.9757499103434384e-07,
+        "max_rel_vs_abs_ge_1e-6": 2.0244338884367608e-05
+      }
+    },
+    {
+      "B": 512,
+      "N": 256,
+      "seed": 2,
+      "distribution": "uniform_-100_0",
+      "fuselse_kernel": {
+        "max_abs": 5.960464477539062e-07,
+        "mean_abs": 2.065169013576451e-07,
+        "max_rel_vs_abs_ge_1e-6": 0.002098602708429098
+      },
+      "fuselse_robust_wrapper": {
+        "max_abs": 5.960464477539062e-07,
+        "mean_abs": 2.065169013576451e-07,
+        "max_rel_vs_abs_ge_1e-6": 0.002098602708429098
+      }
+    },
+    {
+      "B": 512,
+      "N": 128256,
+      "seed": 0,
+      "distribution": "uniform_-100_0",
+      "fuselse_kernel": {
+        "max_abs": 3.337860107421875e-06,
+        "mean_abs": 2.734363079071045e-06,
+        "max_rel_vs_abs_ge_1e-6": 4.6882681203896936e-07
+      },
+      "fuselse_robust_wrapper": {
+        "max_abs": 3.337860107421875e-06,
+        "mean_abs": 2.734363079071045e-06,
+        "max_rel_vs_abs_ge_1e-6": 4.6882681203896936e-07
+      }
+    },
+    {
+      "B": 512,
+      "N": 128256,
+      "seed": 1,
+      "distribution": "uniform_-100_0",
+      "fuselse_kernel": {
+        "max_abs": 3.337860107421875e-06,
+        "mean_abs": 2.7064234018325806e-06,
+        "max_rel_vs_abs_ge_1e-6": 4.6909099182812497e-07
+      },
+      "fuselse_robust_wrapper": {
+        "max_abs": 3.337860107421875e-06,
+        "mean_abs": 2.7064234018325806e-06,
+        "max_rel_vs_abs_ge_1e-6": 4.6909099182812497e-07
+      }
+    },
+    {
+      "B": 512,
+      "N": 128256,
+      "seed": 2,
+      "distribution": "uniform_-100_0",
+      "fuselse_kernel": {
+        "max_abs": 3.337860107421875e-06,
+        "mean_abs": 2.7082860469818115e-06,
+        "max_rel_vs_abs_ge_1e-6": 4.6808887077531836e-07
+      },
+      "fuselse_robust_wrapper": {
+        "max_abs": 3.337860107421875e-06,
+        "mean_abs": 2.7082860469818115e-06,
+        "max_rel_vs_abs_ge_1e-6": 4.6808887077531836e-07
+      }
+    },
+    {
+      "B": 512,
+      "N": 128256,
+      "seed": 0,
+      "distribution": "normal_0_1",
+      "fuselse_kernel": {
+        "max_abs": 9.5367431640625e-06,
+        "mean_abs": 7.795169949531555e-06,
+        "max_rel_vs_abs_ge_1e-6": 7.780951705171901e-07
+      },
+      "fuselse_robust_wrapper": {
+        "max_abs": 9.5367431640625e-06,
+        "mean_abs": 7.795169949531555e-06,
+        "max_rel_vs_abs_ge_1e-6": 7.780951705171901e-07
+      }
+    }
+  ],
+  "shapes": [
+    {
+      "B": 512,
+      "N": 128256,
+      "dtype": "float32",
+      "distribution": "uniform(-100, 0)",
+      "seed": 0,
+      "paper_shape": true,
+      "warmup": 20,
+      "iters": 100,
+      "methods": {
+        "eager": {
+          "runs_ms": [
+            0.5806217575073243,
+            0.5808470535278321,
+            0.5805615997314453
+          ],
+          "mean_ms": 0.5806768035888672,
+          "std_ms": 0.000150477642152682,
+          "n": 3,
+          "warmup": 20,
+          "iters": 100
+        },
+        "fuselse": {
+          "runs_ms": [
+            0.08892383575439453,
+            0.08887583732604981,
+            0.08890336036682128
+          ],
+          "mean_ms": 0.08890101114908855,
+          "std_ms": 2.4085294244778154e-05,
+          "n": 3,
+          "warmup": 20,
+          "iters": 100
+        },
+        "fuselse_robust_wrapper": {
+          "runs_ms": [
+            0.11847488403320312,
+            0.11862272262573242,
+            0.11865344047546386
+          ],
+          "mean_ms": 0.11858368237813315,
+          "std_ms": 9.546573452115352e-05,
+          "n": 3,
+          "warmup": 20,
+          "iters": 100
+        },
+        "torch_compile": {
+          "runs_ms": [
+            0.163407039642334,
+            0.1632217597961426,
+            0.1640336036682129
+          ],
+          "mean_ms": 0.16355413436889651,
+          "std_ms": 0.00042544125574678533,
+          "n": 3,
+          "warmup": 20,
+          "iters": 100,
+          "compile_time_s": 2.9395323309999952,
+          "compile_excluded": true,
+          "compile_time_note": "Wall clock of the first compiled call, before the timed runs. It can be an Inductor cache hit. It is not part of mean_ms."
+        },
+        "xla": {
+          "runs_ms": [
+            0.18583885999987615,
+            0.18569499000008705,
+            0.18364382000001456
+          ],
+          "mean_ms": 0.18505922333332592,
+          "std_ms": 0.0012278841928991151,
+          "n": 3,
+          "warmup": 20,
+          "iters": 100,
+          "compile_time_s": 0.545468618000001,
+          "compile_excluded": true,
+          "max_abs_vs_torch_logsumexp": 4.76837158203125e-07,
+          "timer": "host perf_counter around the loop, ending with block_until_ready"
+        }
+      },
+      "speedup_fuselse_vs_eager": {
+        "ratio_of_means": 6.531723273822634,
+        "per_run": [
+          6.529427712846164,
+          6.535488958567413,
+          6.530254844541408
+        ],
+        "per_run_mean": 6.531723838651661,
+        "per_run_std": 0.0032868119348860173
+      },
+      "speedup_fuselse_vs_torch_compile": {
+        "ratio_of_means": 1.8397331172602005,
+        "per_run": [
+          1.8376067367770805,
+          1.8365144532742617,
+          1.8450776550110046
+        ],
+        "per_run_mean": 1.8397329483541156,
+        "per_run_std": 0.004660760426022552
+      },
+      "speedup_fuselse_vs_xla": {
+        "ratio_of_means": 2.0816323789948616,
+        "per_run": [
+          2.0898655396867785,
+          2.089375420665198,
+          2.065656677568629
+        ],
+        "per_run_mean": 2.081632545973535,
+        "per_run_std": 0.013837678007237729
+      }
+    }
+  ],
+  "failures": [],
+  "xla": {
+    "skipped": false,
+    "reason": null
+  }
+}

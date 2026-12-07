@@ -1,0 +1,10 @@
+U(-1,0)                  underflow   0.0%  p95 err 1.36e-04  torch   45.63 ms  IntLSE  13.05 ms   3.50x
+U(-100,0)                underflow  12.7%  p95 err 1.44e-03  torch  119.94 ms  IntLSE  13.38 ms   8.96x
+U(-500,0)                underflow  82.5%  p95 err 1.74e-03  torch  188.64 ms  IntLSE  13.40 ms  14.08x
+N(0,1)                   underflow   0.0%  p95 err 6.71e-04  torch   45.86 ms  IntLSE  13.14 ms   3.49x
+N(0,20^2)                underflow  52.5%  p95 err 4.78e-03  torch  261.60 ms  IntLSE  13.39 ms  19.54x
+U(-1000,1000)            underflow  95.6%  p95 err 2.13e-03  torch  180.67 ms  IntLSE  13.40 ms  13.48x
+near ties N(0,1e-8)      underflow   0.0%  p95 err 4.82e-04  torch   47.24 ms  IntLSE  13.01 ms   3.63x
+one +1000 entry          underflow 100.0%  p95 err 0.00e+00  torch  179.47 ms  IntLSE  13.22 ms  13.58x
+50% -inf mask (robust)   underflow   0.0%  p95 err 3.03e-04  torch   93.15 ms  IntLSE  12.72 ms   7.32x
+wrote results/cpu/amd_ryzen_5_5600x_6_core_processor.json

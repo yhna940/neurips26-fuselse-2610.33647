@@ -1,0 +1,145 @@
+{
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "trl_version": "1.0.0",
+  "T": 1024,
+  "vocab_configs": [
+    [
+      "Llama-2",
+      32000,
+      8
+    ],
+    [
+      "GPT-2",
+      50257,
+      8
+    ],
+    [
+      "Llama-3",
+      128256,
+      4
+    ],
+    [
+      "Gemma",
+      256128,
+      2
+    ]
+  ],
+  "results": [
+    {
+      "model": "Llama-2",
+      "V": 32000,
+      "B": 8,
+      "T": 1024,
+      "t_fwd_ref_ms": 59.1894287109375,
+      "lse_frac_pct": 99.3675120337775,
+      "measurements": [
+        {
+          "device": "gpu",
+          "kernel": "torch",
+          "time_ms": 2.506131896972656,
+          "abs_err": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "fused",
+          "time_ms": 0.38631233215332034,
+          "abs_err": 8.335327947861515e-07
+        },
+        {
+          "device": "gpu",
+          "kernel": "int",
+          "time_ms": 0.4533932876586914,
+          "abs_err": 0.005934135522693396
+        }
+      ]
+    },
+    {
+      "model": "GPT-2",
+      "V": 50257,
+      "B": 8,
+      "T": 1024,
+      "t_fwd_ref_ms": 63.6591552734375,
+      "lse_frac_pct": 99.58659378780062,
+      "measurements": [
+        {
+          "device": "gpu",
+          "kernel": "torch",
+          "time_ms": 3.7699789428710937,
+          "abs_err": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "fused",
+          "time_ms": 0.5876070404052735,
+          "abs_err": 1.840970253397245e-05
+        },
+        {
+          "device": "gpu",
+          "kernel": "int",
+          "time_ms": 0.628897933959961,
+          "abs_err": 0.013222564943134785
+        }
+      ]
+    },
+    {
+      "model": "Llama-3",
+      "V": 128256,
+      "B": 4,
+      "T": 1024,
+      "t_fwd_ref_ms": 42.530146484375,
+      "lse_frac_pct": 99.64219029244659,
+      "measurements": [
+        {
+          "device": "gpu",
+          "kernel": "torch",
+          "time_ms": 4.538620300292969,
+          "abs_err": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "fused",
+          "time_ms": 0.6963884735107422,
+          "abs_err": 2.5452291083638556e-06
+        },
+        {
+          "device": "gpu",
+          "kernel": "int",
+          "time_ms": 0.7321331024169921,
+          "abs_err": 0.01058883685618639
+        }
+      ]
+    },
+    {
+      "model": "Gemma",
+      "V": 256128,
+      "B": 2,
+      "T": 1024,
+      "t_fwd_ref_ms": 29.94857421875,
+      "lse_frac_pct": 99.67029735267644,
+      "measurements": [
+        {
+          "device": "gpu",
+          "kernel": "torch",
+          "time_ms": 4.447551879882813,
+          "abs_err": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "fused",
+          "time_ms": 0.6886137390136718,
+          "abs_err": 9.921755008690525e-06
+        },
+        {
+          "device": "gpu",
+          "kernel": "int",
+          "time_ms": 0.7102706909179688,
+          "abs_err": 0.01346815936267376
+        }
+      ]
+    }
+  ],
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.26.0"
+  }
+}

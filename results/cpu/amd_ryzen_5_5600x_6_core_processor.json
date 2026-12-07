@@ -1,0 +1,221 @@
+{
+  "paper": {
+    "source": "Tables 4 and 5 (Appendix A.2)",
+    "cpu": "Intel Xeon Gold 6148, one thread for both methods",
+    "shape": {
+      "B": 128,
+      "N": 128256,
+      "dtype": "float32"
+    },
+    "inputs": [
+      "U(-1,0)",
+      "U(-100,0)",
+      "U(-500,0)",
+      "N(0,1)",
+      "N(0,20^2)",
+      "U(-1000,1000)",
+      "near ties N(0,1e-8)",
+      "one +1000 entry",
+      "50% -inf mask (robust)"
+    ],
+    "underflow_pct": [
+      0.0,
+      12.7,
+      82.5,
+      0.0,
+      50.2,
+      95.6,
+      0.0,
+      100.0,
+      null
+    ],
+    "p95_abs_error": {
+      "torch_fp32": [
+        7e-07,
+        2.6e-07,
+        2.5e-07,
+        6.9e-07,
+        3.7e-06,
+        2.9e-05,
+        7.9e-07,
+        0.0,
+        7e-07
+      ],
+      "intlse": [
+        0.00014,
+        0.0014,
+        0.0017,
+        0.00065,
+        0.0042,
+        0.0021,
+        0.00048,
+        6.1e-05,
+        0.0003
+      ]
+    },
+    "torch_ms": [
+      33.0,
+      294.4,
+      389.1,
+      34.2,
+      606.9,
+      358.6,
+      36.3,
+      304.5,
+      188.8
+    ],
+    "intlse_ms": [
+      27.6,
+      27.6,
+      27.6,
+      27.6,
+      27.6,
+      27.6,
+      27.6,
+      27.6,
+      29.9
+    ],
+    "speedup": [
+      1.2,
+      10.7,
+      14.1,
+      1.2,
+      22.0,
+      13.0,
+      1.3,
+      11.0,
+      6.3
+    ]
+  },
+  "env": {
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor",
+    "python": "3.12.16",
+    "torch": "2.14.1+cu130",
+    "numpy": "2.5.5",
+    "gcc": "15.2.0",
+    "torch_threads": 1
+  },
+  "setting": {
+    "B": 128,
+    "N": 128256,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "warmup": 3,
+    "iters": 10,
+    "timer": "time.perf_counter around one call; median",
+    "kernel_call": "ctypes, whole array"
+  },
+  "rows": [
+    {
+      "input": "U(-1,0)",
+      "robust": false,
+      "underflow_pct": 0.0,
+      "p95_abs_error": {
+        "intlse": 0.00013636494324362756,
+        "torch_fp32": 7.195968838580313e-07
+      },
+      "torch_ms": 45.63414400035981,
+      "intlse_ms": 13.048815000729519,
+      "speedup": 3.4971868325061353
+    },
+    {
+      "input": "U(-100,0)",
+      "robust": false,
+      "underflow_pct": 12.66240711935504,
+      "p95_abs_error": {
+        "intlse": 0.0014382763712185824,
+        "torch_fp32": 3.8831002466821476e-07
+      },
+      "torch_ms": 119.94053300077212,
+      "intlse_ms": 13.382948500293423,
+      "speedup": 8.962190431962165
+    },
+    {
+      "input": "U(-500,0)",
+      "robust": false,
+      "underflow_pct": 82.5394925481069,
+      "p95_abs_error": {
+        "intlse": 0.0017350982934318802,
+        "torch_fp32": 4.0296422643137925e-07
+      },
+      "torch_ms": 188.63606299964886,
+      "intlse_ms": 13.397040500422008,
+      "speedup": 14.080427911948673
+    },
+    {
+      "input": "N(0,1)",
+      "robust": false,
+      "underflow_pct": 0.0,
+      "p95_abs_error": {
+        "intlse": 0.0006705629171277925,
+        "torch_fp32": 7.355775125006401e-07
+      },
+      "torch_ms": 45.85653200047091,
+      "intlse_ms": 13.139656499333796,
+      "speedup": 3.489933850462218
+    },
+    {
+      "input": "N(0,20^2)",
+      "robust": false,
+      "underflow_pct": 52.47368422335017,
+      "p95_abs_error": {
+        "intlse": 0.004778359832122446,
+        "torch_fp32": 3.6268901034475215e-06
+      },
+      "torch_ms": 261.5985175016249,
+      "intlse_ms": 13.390117499511689,
+      "speedup": 19.536685731933634
+    },
+    {
+      "input": "U(-1000,1000)",
+      "robust": false,
+      "underflow_pct": 95.6405852845091,
+      "p95_abs_error": {
+        "intlse": 0.0021318797967410314,
+        "torch_fp32": 2.8773565486517323e-05
+      },
+      "torch_ms": 180.6674524978007,
+      "intlse_ms": 13.402340500761056,
+      "speedup": 13.480291184031731
+    },
+    {
+      "input": "near ties N(0,1e-8)",
+      "robust": false,
+      "underflow_pct": 0.0,
+      "p95_abs_error": {
+        "intlse": 0.0004815365665149507,
+        "torch_fp32": 7.816867298338079e-07
+      },
+      "torch_ms": 47.23504700086778,
+      "intlse_ms": 13.013142999625416,
+      "speedup": 3.6297954308369196
+    },
+    {
+      "input": "one +1000 entry",
+      "robust": false,
+      "underflow_pct": 99.99922030938124,
+      "p95_abs_error": {
+        "intlse": 0.0,
+        "torch_fp32": 0.0
+      },
+      "torch_ms": 179.4673345011688,
+      "intlse_ms": 13.215047998528462,
+      "speedup": 13.580528388633402
+    },
+    {
+      "input": "50% -inf mask (robust)",
+      "robust": true,
+      "underflow_pct": 0.0,
+      "p95_abs_error": {
+        "intlse": 0.0003026135283318965,
+        "torch_fp32": 6.763345128391051e-07
+      },
+      "torch_ms": 93.1453644989233,
+      "intlse_ms": 12.722506000500289,
+      "speedup": 7.321306391622887
+    }
+  ]
+}

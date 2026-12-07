@@ -1,0 +1,54 @@
+{
+  "env": {
+    "gpu_name": "NVIDIA H200",
+    "gpu_capability": [
+      9,
+      0
+    ],
+    "gpu_memory_bytes": 150123511808,
+    "driver": null,
+    "cuda_torch": "13.0",
+    "nvcc": "Cuda compilation tools, release 13.0, V13.0.88",
+    "torch": "2.14.1+cu130",
+    "triton": "3.8.0",
+    "python": "3.12.15",
+    "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.39",
+    "fuselse_commit": "5a4d9129ab49efd7b916b9f5c2b0cdef0fd1ff4f",
+    "fuselse_license": "MIT"
+  }
+}
+Compiling FuseLSE with nvcc flags ['-O3', '--use_fast_math']
+[1/2] /usr/local/cuda/bin/nvcc -MD -MF fused_fp32_kernel.cuda.o.d -DTORCH_EXTENSION_NAME=fuselse_repro_fp32 -DTORCH_API_INCLUDE_EXTENSION_H -isystem /usr/local/lib/python3.12/site-packages/torch/include -isystem /usr/local/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /usr/local/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr -gencode=arch=compute_90,code=sm_90 --compiler-options '-fPIC' -O3 --use_fast_math -std=c++20 -c /root/repro/third_party/fuselse/fuselse/gpu/fused_fp32_kernel.cu -o fused_fp32_kernel.cuda.o 
+[2/2] c++ fused_fp32_kernel.cuda.o -shared -L/usr/local/lib/python3.12/site-packages/torch/lib -lc10 -lc10_cuda -ltorch_cpu -ltorch_cuda -ltorch -ltorch_python -L/usr/local/cuda/lib64 -lcudart -o fuselse_repro_fp32.so
+correctness B=32 N=4096 seed=0 uniform_-100_0 kernel_max_abs=7.153e-07 robust_max_abs=7.153e-07
+correctness B=32 N=4096 seed=1 uniform_-100_0 kernel_max_abs=4.768e-07 robust_max_abs=4.768e-07
+correctness B=32 N=4096 seed=2 uniform_-100_0 kernel_max_abs=4.768e-07 robust_max_abs=4.768e-07
+correctness B=128 N=32768 seed=0 uniform_-100_0 kernel_max_abs=9.537e-07 robust_max_abs=9.537e-07
+correctness B=128 N=32768 seed=1 uniform_-100_0 kernel_max_abs=9.537e-07 robust_max_abs=9.537e-07
+correctness B=128 N=32768 seed=2 uniform_-100_0 kernel_max_abs=9.537e-07 robust_max_abs=9.537e-07
+correctness B=512 N=256 seed=0 uniform_-100_0 kernel_max_abs=5.066e-07 robust_max_abs=5.066e-07
+correctness B=512 N=256 seed=1 uniform_-100_0 kernel_max_abs=5.364e-07 robust_max_abs=5.364e-07
+correctness B=512 N=256 seed=2 uniform_-100_0 kernel_max_abs=5.960e-07 robust_max_abs=5.960e-07
+correctness B=512 N=128256 seed=0 uniform_-100_0 kernel_max_abs=3.338e-06 robust_max_abs=3.338e-06
+correctness B=512 N=128256 seed=1 uniform_-100_0 kernel_max_abs=3.338e-06 robust_max_abs=3.338e-06
+correctness B=512 N=128256 seed=2 uniform_-100_0 kernel_max_abs=3.338e-06 robust_max_abs=3.338e-06
+correctness B=512 N=128256 seed=0 normal_0_1 kernel_max_abs=9.537e-06 robust_max_abs=9.537e-06
+=== timing B=512 N=128256 ===
+torch.compile first call 2.69s (excluded from timing) B=512 N=128256
+XLA first call 0.54s (excluded from timing) B=512 N=128256 max_abs_vs_torch=4.768e-07
+time B=512 N=128256 run=1/3 eager=0.4595 ms
+time B=512 N=128256 run=1/3 fuselse=0.0671 ms
+time B=512 N=128256 run=1/3 fuselse_robust_wrapper=0.1139 ms
+time B=512 N=128256 run=1/3 torch_compile=0.1205 ms
+time B=512 N=128256 run=1/3 xla=0.1336 ms
+time B=512 N=128256 run=2/3 eager=0.4596 ms
+time B=512 N=128256 run=2/3 fuselse=0.0669 ms
+time B=512 N=128256 run=2/3 fuselse_robust_wrapper=0.1137 ms
+time B=512 N=128256 run=2/3 torch_compile=0.1203 ms
+time B=512 N=128256 run=2/3 xla=0.1326 ms
+time B=512 N=128256 run=3/3 eager=0.4598 ms
+time B=512 N=128256 run=3/3 fuselse=0.0670 ms
+time B=512 N=128256 run=3/3 fuselse_robust_wrapper=0.1140 ms
+time B=512 N=128256 run=3/3 torch_compile=0.1204 ms
+time B=512 N=128256 run=3/3 xla=0.1332 ms
+wrote /root/repro/results/nvidia_h200.json

@@ -1,0 +1,246 @@
+{
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "batch_size": 512,
+  "num_latents_grid": [
+    4,
+    8,
+    16,
+    32
+  ],
+  "results": [
+    {
+      "num_latents": 4,
+      "measurements": [
+        {
+          "device": "gpu",
+          "kernel": "pyjuice_default",
+          "time_ms": 3.2302857296807423,
+          "err_mean": 0.0003351412306074053,
+          "err_max": 0.001953125,
+          "err_p99": 0.0009765625,
+          "mean_ll": -4554.18359375,
+          "abs_err_bias": 0.00048828125
+        },
+        {
+          "device": "gpu",
+          "kernel": "pyjuice_sparse",
+          "time_ms": 2.6055931534085954,
+          "err_mean": 0.0003351412306074053,
+          "err_max": 0.001953125,
+          "err_p99": 0.0009765625,
+          "mean_ll": -4554.18359375,
+          "abs_err_bias": 0.00048828125
+        },
+        {
+          "device": "gpu",
+          "kernel": "torch_lse",
+          "time_ms": 12.622473103659493,
+          "err_mean": 0.0,
+          "err_max": 0.0,
+          "err_p99": 0.0,
+          "mean_ll": -4554.18408203125,
+          "abs_err_bias": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "fused",
+          "time_ms": 1.9282834359577723,
+          "err_mean": 0.000331025366904214,
+          "err_max": 0.001953125,
+          "err_p99": 0.0009765625,
+          "mean_ll": -4554.18408203125,
+          "abs_err_bias": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "int",
+          "time_ms": 1.9026880008833749,
+          "err_mean": 0.4348069131374359,
+          "err_max": 0.52685546875,
+          "err_p99": 0.48828125,
+          "mean_ll": -4554.61865234375,
+          "abs_err_bias": 0.4345703125
+        }
+      ],
+      "ref_ll": -4554.18408203125,
+      "n_samples": 9728
+    },
+    {
+      "num_latents": 8,
+      "measurements": [
+        {
+          "device": "gpu",
+          "kernel": "pyjuice_default",
+          "time_ms": 3.3866902760096957,
+          "err_mean": 0.0002515190572012216,
+          "err_max": 0.0009765625,
+          "err_p99": 0.0009765625,
+          "mean_ll": -4422.87255859375,
+          "abs_err_bias": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "pyjuice_sparse",
+          "time_ms": 2.7391245705740794,
+          "err_mean": 0.00025292448117397726,
+          "err_max": 0.00146484375,
+          "err_p99": 0.0009765625,
+          "mean_ll": -4422.87255859375,
+          "abs_err_bias": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "torch_lse",
+          "time_ms": 13.67625379562378,
+          "err_mean": 0.0,
+          "err_max": 0.0,
+          "err_p99": 0.0,
+          "mean_ll": -4422.87255859375,
+          "abs_err_bias": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "fused",
+          "time_ms": 2.04429715020316,
+          "err_mean": 0.00034964713267982006,
+          "err_max": 0.00244140625,
+          "err_p99": 0.0009765625,
+          "mean_ll": -4422.87255859375,
+          "abs_err_bias": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "int",
+          "time_ms": 2.038523418562753,
+          "err_mean": 1.3290252685546875,
+          "err_max": 1.43505859375,
+          "err_p99": 1.39794921875,
+          "mean_ll": -4424.20166015625,
+          "abs_err_bias": 1.3291015625
+        }
+      ],
+      "ref_ll": -4422.87255859375,
+      "n_samples": 9728
+    },
+    {
+      "num_latents": 16,
+      "measurements": [
+        {
+          "device": "gpu",
+          "kernel": "pyjuice_default",
+          "time_ms": 3.355855975832258,
+          "err_mean": 0.006562985945492983,
+          "err_max": 0.0380859375,
+          "err_p99": 0.02099609375,
+          "mean_ll": -4409.12109375,
+          "abs_err_bias": 0.00048828125
+        },
+        {
+          "device": "gpu",
+          "kernel": "pyjuice_sparse",
+          "time_ms": 2.6902514355523244,
+          "err_mean": 0.00014842183736618608,
+          "err_max": 0.0009765625,
+          "err_p99": 0.00048828125,
+          "mean_ll": -4409.12158203125,
+          "abs_err_bias": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "torch_lse",
+          "time_ms": 13.646278926304408,
+          "err_mean": 0.0,
+          "err_max": 0.0,
+          "err_p99": 0.0,
+          "mean_ll": -4409.12158203125,
+          "abs_err_bias": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "fused",
+          "time_ms": 2.043426309313093,
+          "err_mean": 0.0002858011284843087,
+          "err_max": 0.00146484375,
+          "err_p99": 0.0009765625,
+          "mean_ll": -4409.12158203125,
+          "abs_err_bias": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "int",
+          "time_ms": 2.043348584856306,
+          "err_mean": 1.2874890565872192,
+          "err_max": 1.353515625,
+          "err_p99": 1.3251953125,
+          "mean_ll": -4410.41015625,
+          "abs_err_bias": 1.28857421875
+        }
+      ],
+      "ref_ll": -4409.12158203125,
+      "n_samples": 9728
+    },
+    {
+      "num_latents": 32,
+      "measurements": [
+        {
+          "device": "gpu",
+          "kernel": "pyjuice_default",
+          "time_ms": 3.356169121606009,
+          "err_mean": 0.008069741539657116,
+          "err_max": 0.029296875,
+          "err_p99": 0.021484375,
+          "mean_ll": -4395.09765625,
+          "abs_err_bias": 0.00732421875
+        },
+        {
+          "device": "gpu",
+          "kernel": "pyjuice_sparse",
+          "time_ms": 2.6912434101104736,
+          "err_mean": 9.77265226538293e-05,
+          "err_max": 0.00048828125,
+          "err_p99": 0.00048828125,
+          "mean_ll": -4395.08984375,
+          "abs_err_bias": 0.00048828125
+        },
+        {
+          "device": "gpu",
+          "kernel": "torch_lse",
+          "time_ms": 12.94331877572196,
+          "err_mean": 0.0,
+          "err_max": 0.0,
+          "err_p99": 0.0,
+          "mean_ll": -4395.09033203125,
+          "abs_err_bias": 0.0
+        },
+        {
+          "device": "gpu",
+          "kernel": "fused",
+          "time_ms": 1.9629005874906267,
+          "err_mean": 0.00027069292264059186,
+          "err_max": 0.00146484375,
+          "err_p99": 0.0009765625,
+          "mean_ll": -4395.08984375,
+          "abs_err_bias": 0.00048828125
+        },
+        {
+          "device": "gpu",
+          "kernel": "int",
+          "time_ms": 1.971396565437317,
+          "err_mean": 1.2486668825149536,
+          "err_max": 1.28857421875,
+          "err_p99": 1.27294921875,
+          "mean_ll": -4396.3388671875,
+          "abs_err_bias": 1.24853515625
+        }
+      ],
+      "ref_ll": -4395.09033203125,
+      "n_samples": 9728
+    }
+  ],
+  "pyjuice_commit": "328bf880e6fd935131181e31b818dc2e2d2953c4",
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "torchvision": "0.29.2+cu132",
+    "triton": "3.8.0"
+  }
+}

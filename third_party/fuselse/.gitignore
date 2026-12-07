@@ -1,0 +1,23 @@
+# Experiments not included in the public release
+unreleased/
+
+# Local documents
+*.pdf
+
+# External libraries cloned by users (see the experiment scripts)
+experiment_particle_filter/particles/
+experiment_pyjuice/pyjuice/
+references/
+
+# Build artifacts
+*.so
+*.o
+__pycache__/
+*.pyc
+build/
+torch_extensions/
+
+# Cluster job logs
+slurm-*.out
+*-slurm-*.out
+*.log

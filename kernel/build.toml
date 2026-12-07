@@ -1,0 +1,24 @@
+[general]
+name = "fuselse"
+license = "MIT"
+backends = ["cuda"]
+version = 1
+edition = 6
+upstream = "https://github.com/lingyunyao/fuselse"
+
+[general.hub]
+repo-id = "yhna/fuselse"
+
+[torch]
+src = [
+  "torch-ext/torch_binding.cpp",
+  "torch-ext/torch_binding.h",
+]
+
+[kernel.fuselse]
+language = "cpp-cuda"
+depends = ["torch"]
+src = ["fuselse_cuda/fused_fp32_kernel.cu"]
+# Upstream builds this kernel with `-O3 --use_fast_math`; keep the same code
+# generation as the kernel measured in the reproduction.
+cuda-flags = ["--use_fast_math"]
