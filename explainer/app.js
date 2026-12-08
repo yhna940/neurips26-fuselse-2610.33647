@@ -8,6 +8,7 @@
   const LABEL = { eager: "Eager PyTorch", torch_compile: "torch.compile", xla: "JAX/XLA", fuselse: "FuseLSE" };
   const COLOR = { eager: "var(--eager)", torch_compile: "var(--compile)", xla: "var(--xla)", fuselse: "var(--fuselse)" };
   const fmtMs = (x, d = 3) => x.toFixed(d) + " ms";
+  const fmtN = (n) => n.toLocaleString("en-US");
   const el = (tag, attrs = {}, parent) => {
     const node = document.createElementNS(SVGNS, tag);
     for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
@@ -50,15 +51,55 @@
   };
 
   // ------------------------------------------------------------ videos
-  // The Manim clips play only while on screen, and never on their own for
-  // readers who ask for reduced motion (the controls still work).
-  const clips = document.querySelectorAll("video.clip");
-  if (!reduce && "IntersectionObserver" in window) {
-    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
-      if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause();
-    }), { threshold: 0.5 });
-    clips.forEach((v) => io.observe(v));
-  }
+  // The Manim clips have their own captions burned in at the bottom, which the
+  // browser's controls would cover, so the controls are replaced by a click to
+  // play or pause and a small button in the corner. Clips play only while on
+  // screen, and never on their own for readers who ask for reduced motion.
+  document.querySelectorAll("video.clip").forEach((v) => {
+    v.removeAttribute("controls");
+    const wrap = document.createElement("div");
+    wrap.className = "clip-wrap";
+    v.parentNode.insertBefore(wrap, v);
+    wrap.appendChild(v);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "clip-btn";
+    wrap.appendChild(btn);
+    const sync = () => {
+      const playing = !v.paused;
+      btn.textContent = playing ? "Pause" : "Play";
+      btn.setAttribute("aria-label", (playing ? "Pause" : "Play") + " the animation");
+      wrap.classList.toggle("is-paused", !playing);
+    };
+    const toggle = () => {
+      if (v.paused) { v.dataset.user = "play"; v.play().catch(() => {}); }
+      else { v.dataset.user = "pause"; v.pause(); }
+    };
+    btn.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
+    v.addEventListener("click", toggle);
+    v.addEventListener("play", sync);
+    v.addEventListener("pause", sync);
+    sync();
+    if (!reduce && "IntersectionObserver" in window) {
+      new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (e.isIntersecting) { if (v.dataset.user !== "pause") v.play().catch(() => {}); }
+        else v.pause();
+      }), { threshold: 0.5 }).observe(v);
+    }
+  });
+
+  // Side captions span exactly the rows their figure uses (see style.css).
+  document.querySelectorAll("figure.wide, figure.hero").forEach((f) => f.style.setProperty("--rows", f.children.length - 1));
+
+  // Math: KaTeX renders \( \) and \[ \] once its deferred scripts have run.
+  document.addEventListener("DOMContentLoaded", () => {
+    if (window.renderMathInElement) {
+      window.renderMathInElement(document.body, {
+        delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }],
+        throwOnError: false,
+      });
+    }
+  });
 
   // ---------------------------------------------------------------- charts
   const CW = 832;
@@ -197,5 +238,328 @@
       if (byFamily[gpu]) rows.push(`<tr><td>${gpu}</td><td>${LABEL.eager}</td><td>—</td><td>${cell(byFamily[gpu].eager)}</td></tr>`);
     }
     t.innerHTML = "<thead><tr><th>GPU</th><th>Method</th><th>Paper ms</th><th>Measured ms</th></tr></thead><tbody>" + rows.join("") + "</tbody>";
+  })();
+
+  // ------------------------------------------------------------ verdict strip
+  (function strip() {
+    const h = D.gpus.find((g) => g.family === "H100") || D.gpus[0];
+    const f = h.methods.fuselse, c = h.methods.torch_compile;
+    const xc = c.meanMs / f.meanMs, pc = c.paperMs / f.paperMs;
+    document.getElementById("vs-word").textContent = verdicts.size === 1 ? D.gpus[0].verdict : "mixed";
+    const stats = [
+      ["FuseLSE on an H100", `${fmtMs(f.meanMs, 4)}`, `paper ${fmtMs(f.paperMs, 4)}`],
+      ["Over torch.compile", `${xc.toFixed(2)}×`, `paper ${pc.toFixed(2)}×`],
+      ["Largest error", h.maxAbsError.toExponential(1), "bar 1e-4"],
+      ["IntLSE accuracy on a CPU", D.intlse ? D.intlse.accuracy : "not run", "9 of 9 inputs"],
+    ];
+    document.getElementById("vs-stats").innerHTML = stats.map(([k, v, n]) =>
+      `<div><dt>${k}</dt><dd>${v}</dd><dd class="vs-note">${n}</dd></div>`).join("");
+  })();
+
+  // ------------------------------------------------------------ hero: N slider
+  (function hero() {
+    const C = D.sweeps && D.sweeps.curve;
+    if (!C) return;
+    // The hero is drawn for its container's width, so the labels keep their size on a phone.
+    const host = document.getElementById("hn-plot");
+    const narrow = host.clientWidth < 600;
+    const W = narrow ? Math.max(340, host.clientWidth) : 832, H = 430, L = narrow ? 124 : 150, R = narrow ? 80 : 150;
+    host.classList.add("fit");
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Time per call for torch.logsumexp and FuseLSE at the chosen N, and FuseLSE's speedup at every N" });
+    host.appendChild(svg);
+    const lanes = [
+      { k: "torch", label: "torch.logsumexp", sub: "9 kernels, 6 trips", color: "var(--eager)", y: 24 },
+      { k: "fuse", label: "FuseLSE", sub: "1 kernel, 1 trip", color: "var(--fuselse)", y: 84 },
+    ];
+    lanes.forEach((ln) => {
+      text(svg, L - 12, ln.y + 15, ln.label, { "text-anchor": "end", "font-size": narrow ? 13 : 16, fill: "var(--ink)", "font-weight": 600 });
+      text(svg, L - 12, ln.y + 34, ln.sub, { "text-anchor": "end", "font-size": narrow ? 12 : 13 });
+      ln.bar = el("rect", { x: L, y: ln.y, width: 10, height: 30, rx: 4, fill: ln.color }, svg);
+      ln.val = text(svg, L, ln.y + 21, "", { "font-size": narrow ? 14 : 16, fill: "var(--ink)", "font-weight": 600 });
+    });
+    // Speedup against N, log2 x.
+    const PT = 190, PB = H - 46, PL = L, PR = W - R;
+    const lx = (n) => PL + (Math.log2(n) - 1) / (Math.log2(C.N[C.N.length - 1]) - 1) * (PR - PL);
+    const yMax = 12, ly = (v) => PB - (v / yMax) * (PB - PT);
+    for (const v of [0, 3, 6, 9, 12]) {
+      el("line", { class: "grid", x1: PL, x2: PR, y1: ly(v), y2: ly(v) }, svg);
+      text(svg, PL - 10, ly(v) + 4, v + "×", { "text-anchor": "end", "font-size": 13 });
+    }
+    text(svg, narrow ? 8 : PL - 10, PT - 18, "FuseLSE speedup over torch.logsumexp", { "font-size": 13 });
+    for (const n of narrow ? [2, 128, 8192] : [2, 16, 128, 1024, 8192, 65536]) text(svg, lx(n), PB + 22, fmtN(n), { "text-anchor": "middle", "font-size": 13 });
+    text(svg, (PL + PR) / 2, PB + 42, "Values per row, N (512 rows)", { "text-anchor": "middle", "font-size": 13 });
+    const sp = C.N.map((n, i) => C.torchMs[i] / C.fuselseMs[i]);
+    const cursor = el("line", { x1: 0, x2: 0, y1: PT - 6, y2: PB, stroke: "var(--ink)", "stroke-width": 1, opacity: 0.5 }, svg);
+    el("polyline", { points: C.N.map((n, i) => `${lx(n)},${ly(sp[i])}`).join(" "), fill: "none", stroke: "var(--fuselse)", "stroke-width": 2 }, svg);
+    C.N.forEach((n, i) => {
+      el("circle", { cx: lx(n), cy: ly(C.paperSpeedup[i]), r: 4.5, fill: "none", stroke: "var(--ink)", "stroke-width": 1.5, opacity: 0.8 }, svg);
+      el("circle", { cx: lx(n), cy: ly(sp[i]), r: 4, fill: "var(--fuselse)", stroke: "var(--plate)", "stroke-width": 2 }, svg);
+    });
+    const dot = el("circle", { r: 7, fill: "var(--fuselse)", stroke: "var(--ink)", "stroke-width": 2 }, svg);
+    const dotLab = text(svg, 0, 0, "", { "font-size": 14, fill: "var(--ink)", "font-weight": 600 });
+    if (!narrow) {
+      text(svg, PR + 12, ly(sp[sp.length - 1]) + 4, "our H100", { "font-size": 13, fill: "var(--ink)" });
+      text(svg, PR + 12, ly(C.paperSpeedup[C.paperSpeedup.length - 1]) + 20, "paper’s V100 (rings)", { "font-size": 13 });
+    }
+
+    const range = document.getElementById("hn-range");
+    range.max = C.N.length - 1;
+    const bytes = (n) => C.B * n * 4;
+    const fmtBytes = (b) => b >= 1 << 20 ? (b / (1 << 20)).toFixed(b >= 10 << 20 ? 0 : 1) + " MiB" : (b / 1024).toFixed(b >= 10240 ? 0 : 1) + " KiB";
+    const fmtT = (ms) => ms >= 0.1 ? ms.toFixed(3) + " ms" : (ms * 1000).toFixed(1) + " µs";
+    function set(i) {
+      const n = C.N[i], tt = C.torchMs[i], tf = C.fuselseMs[i];
+      range.value = i;
+      document.getElementById("hn-out").textContent = fmtN(n);
+      const full = W - R - L - 6;
+      lanes[0].bar.setAttribute("width", full);
+      lanes[1].bar.setAttribute("width", Math.max(3, full * tf / tt));
+      lanes[0].val.setAttribute("x", L + full + 12); lanes[0].val.textContent = fmtT(tt);
+      lanes[1].val.setAttribute("x", L + Math.max(3, full * tf / tt) + 12); lanes[1].val.textContent = fmtT(tf);
+      cursor.setAttribute("x1", lx(n)); cursor.setAttribute("x2", lx(n));
+      dot.setAttribute("cx", lx(n)); dot.setAttribute("cy", ly(sp[i]));
+      const right = lx(n) > PR - 120;
+      dotLab.setAttribute("x", lx(n) + (right ? -12 : 12)); dotLab.setAttribute("y", ly(sp[i]) - 12);
+      dotLab.setAttribute("text-anchor", right ? "end" : "start");
+      dotLab.textContent = sp[i].toFixed(1) + "×";
+      const size = fmtBytes(bytes(n));
+      const why = n >= 32000
+        ? `The tensor is ${size}, and moving it through memory sets the time: torch.logsumexp moves it six times, FuseLSE once.`
+        : `The tensor is only ${size}, so launching kernels takes much of the time: torch.logsumexp launches nine, FuseLSE one.`;
+      document.getElementById("hn-note").textContent =
+        `N = ${fmtN(n)}. ${why} FuseLSE is ${sp[i].toFixed(1)}× faster here; the paper’s V100 gave ${C.paperSpeedup[i].toFixed(1)}×.`;
+    }
+    range.addEventListener("input", () => set(Number(range.value)));
+    // Pointing at the curve picks the nearest N, too.
+    const pick = (e) => {
+      const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      if (p.y < PT - 30) return;
+      let best = 0;
+      C.N.forEach((n, i) => { if (Math.abs(lx(n) - p.x) < Math.abs(lx(C.N[best]) - p.x)) best = i; });
+      set(best);
+    };
+    svg.addEventListener("pointerdown", (e) => { pick(e); svg.setPointerCapture(e.pointerId); });
+    svg.addEventListener("pointermove", (e) => { if (e.buttons) pick(e); });
+    set(C.N.length - 1);
+  })();
+
+  // ------------------------------------------------------------ merge widget
+  (function merge() {
+    const START = [-3.1, -0.4, -7.2, -1.5, -2.8, -0.9, -5.0, -1.1];
+    const HUGE = [310, 295.5, 302, 288, 307.25, 299, 305, 291];
+    const f = Math.fround;
+    const lse = (a, b) => {
+      const mx = Math.max(a, b), mn = Math.min(a, b), z = f(mn - mx);
+      return { v: f(mx + f(Math.log1p(f(Math.exp(z))))), z, mx };
+    };
+    const box = document.getElementById("merge-inputs");
+    const inputs = START.map((v, i) => {
+      const inp = document.createElement("input");
+      inp.type = "number"; inp.step = "0.1"; inp.value = v;
+      inp.setAttribute("aria-label", `Value ${i + 1}`);
+      box.appendChild(inp);
+      inp.addEventListener("input", draw);
+      return inp;
+    });
+    const W = 832, H = 330, L = 190;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Pairwise merge tree of the eight values" });
+    document.getElementById("merge-plot").appendChild(svg);
+    const rowsY = [30, 120, 210, 290];
+    const names = ["values in one row", "each thread folds its values", "threads merge in a warp", "warps merge in the block"];
+    const fmt = (v) => !isFinite(v) ? "∞" : Math.abs(v) >= 100 ? v.toFixed(2) : v.toFixed(3);
+    const fmtIn = (v) => String(Number(v.toFixed(3)));
+    function draw() {
+      svg.textContent = "";
+      names.forEach((n, i) => text(svg, 8, rowsY[i] + 5, n, { "font-size": 14 }));
+      let level = inputs.map((inp) => f(Number(inp.value) || 0));
+      let xs = level.map((_, i) => L + 48 + i * ((W - L - 96) / 7));
+      const nodes = [level.map((v, i) => ({ v, x: xs[i] }))];
+      while (level.length > 1) {
+        const next = [], nx = [];
+        for (let i = 0; i < level.length; i += 2) {
+          const m = lse(level[i], level[i + 1]);
+          next.push(m); nx.push((xs[i] + xs[i + 1]) / 2);
+        }
+        nodes.push(next.map((m, i) => ({ ...m, x: nx[i], a: level[2 * i], b: level[2 * i + 1] })));
+        level = next.map((m) => m.v); xs = nx;
+      }
+      nodes.forEach((row, r) => row.forEach((nd, i) => {
+        if (r > 0) {
+          const prev = nodes[r - 1];
+          for (const c of [prev[2 * i], prev[2 * i + 1]])
+            el("line", { x1: c.x, y1: rowsY[r - 1] + 14, x2: nd.x, y2: rowsY[r] - 14, stroke: "var(--fuselse)", "stroke-width": 1.5, opacity: 0.7 }, svg);
+        }
+      }));
+      nodes.forEach((row, r) => row.forEach((nd) => {
+        const w = 74;
+        const g = el("g", {}, svg);
+        el("rect", { x: nd.x - w / 2, y: rowsY[r] - 14, width: w, height: 28, rx: 4,
+          fill: r === 0 ? "var(--paper)" : "var(--fuselse)", stroke: r === 0 ? "var(--rule)" : "none" }, g);
+        text(g, nd.x, rowsY[r] + 5, r === 0 ? fmtIn(nd.v) : fmt(nd.v), { "text-anchor": "middle", "font-size": 14, fill: "var(--ink)" });
+        if (r > 0) {
+          g.setAttribute("tabindex", "0");
+          const tipHtml = `<strong>lse(${fmt(nd.a)}, ${fmt(nd.b)})</strong><br>max ${fmt(nd.mx)} + log(1 + e<sup>${nd.z.toFixed(3)}</sup>)<br>= ${fmt(nd.v)}<br>The exponent is never positive.`;
+          g.addEventListener("pointermove", (e) => showTip(e, tipHtml));
+          g.addEventListener("pointerleave", hideTip);
+        }
+      }));
+      const xsIn = inputs.map((inp) => Number(inp.value) || 0);
+      const m = Math.max(...xsIn);
+      const direct = m + Math.log(xsIn.reduce((s, v) => s + Math.exp(v - m), 0));
+      const naive = f(Math.log(xsIn.reduce((s, v) => f(s + f(Math.exp(v))), 0)));
+      const tree = level[0];
+      const minExp = Math.max(...nodes.slice(1).flat().map((n) => n.z));
+      document.getElementById("merge-out").innerHTML =
+        `Tree result <strong>${fmt(tree)}</strong>. Direct log&thinsp;Σ&thinsp;exp in float64: <strong>${fmt(direct)}</strong> (difference ${Math.abs(tree - direct).toExponential(1)}). ` +
+        `Largest exponent the tree computed: ${minExp.toFixed(3)}. ` +
+        (isFinite(naive) ? `Summing exp(x) in float32 without the max also works here: ${fmt(naive)}.` : `Summing exp(x) in float32 without the max overflows to infinity.`);
+    }
+    const setVals = (vals) => { vals.forEach((v, i) => { inputs[i].value = v; }); draw(); };
+    document.getElementById("merge-shuffle").addEventListener("click", () => {
+      const vals = inputs.map((i) => Number(i.value));
+      for (let i = vals.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [vals[i], vals[j]] = [vals[j], vals[i]]; }
+      setVals(vals);
+    });
+    document.getElementById("merge-big").addEventListener("click", () => setVals(HUGE));
+    document.getElementById("merge-reset").addEventListener("click", () => setVals(START));
+    draw();
+  })();
+
+  // ------------------------------------------------------------ IntLSE error
+  (function lut() {
+    const LUT = [0, 571, 907, 1282, 1634, 1745, 2054, 2592, 2900, 2859, 2895, 3015, 3222, 3522, 3922, 4426,
+      4617, 4441, 4294, 4178, 4093, 4039, 4018, 4030, 4076, 4157, 4272, 4424, 4613, 4838, 5102, 5404,
+      5399, 5068, 4746, 4435, 4134, 3843, 3562, 3291, 3031, 2781, 2541, 2312, 2094, 1886, 1689, 1502,
+      1327, 1162, 1008, 865, 732, 611, 500, 401, 312, 235, 168, 113, 69, 35, 13, 2]; // LUT64, lse_kernel_simd.c
+    const LN2 = Math.LN2, ZMIN = -6;
+    const merge = (sub) => { // lse_pair_scalar with x_max = 0, y_min - x_max = sub (Q16.16)
+      const shift = Math.min(31, -(sub >> 16));
+      const M = (65536 + (sub & 0xffff)) >> shift;
+      return { lines: M, table: M + LUT[(M >> 10) & 63] };
+    };
+    const pts = [];
+    for (let i = 0; i <= 1200; i++) {
+      const sub = Math.round((ZMIN * 65536 * i) / 1200), z = sub / 65536, g = Math.log2(1 + Math.pow(2, z));
+      const r = merge(sub);
+      pts.push({ z, g, lines: (r.lines / 65536 - g) * LN2, table: (r.table / 65536 - g) * LN2 });
+    }
+    const legend = document.getElementById("lut-legend");
+    legend.innerHTML = `<li><span class="key line dashed" style="--c: var(--graphite)"></span>Two straight lines only</li><li><span class="key line" style="--c: var(--fuselse)"></span>With the authors’ table (IntLSE)</li>`;
+    const W = 832, H = 340, L = 70, R = 40, TOP = 20, BOT = 52;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Error of one IntLSE merge against the gap z, with and without the correction table" });
+    document.getElementById("lut-plot").appendChild(svg);
+    const x = (z) => L + ((z - ZMIN) / -ZMIN) * (W - L - R);
+    const yLo = -0.065, yHi = 0.015, y = (v) => TOP + (1 - (v - yLo) / (yHi - yLo)) * (H - TOP - BOT);
+    for (const v of [-0.06, -0.04, -0.02, 0]) {
+      el("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }, svg);
+      text(svg, L - 10, y(v) + 4, v.toFixed(2), { "text-anchor": "end", "font-size": 13 });
+    }
+    for (let z = ZMIN; z <= 0; z++) text(svg, x(z), H - BOT + 22, z === 0 ? "0" : "−" + -z, { "text-anchor": "middle", "font-size": 13 });
+    text(svg, (L + W - R) / 2, H - 8, "Gap between the two values, z = min − max (in units of log₂)", { "text-anchor": "middle", "font-size": 13 });
+    text(svg, L, 12, "Error of one merge, nats", { "font-size": 13 });
+    const line = (key, attrs) => el("polyline", { points: pts.map((p) => `${x(p.z)},${y(p[key])}`).join(" "), fill: "none", "stroke-width": 2, ...attrs }, svg);
+    line("lines", { stroke: "var(--graphite)", "stroke-dasharray": "5 4" });
+    line("table", { stroke: "var(--fuselse)" });
+    const cross = el("line", { y1: TOP, y2: H - BOT, stroke: "var(--ink)", opacity: 0, "stroke-width": 1 }, svg);
+    const hitbox = el("rect", { x: L, y: TOP, width: W - L - R, height: H - TOP - BOT, fill: "transparent" }, svg);
+    hitbox.addEventListener("pointermove", (e) => {
+      const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const px = pt.matrixTransform(svg.getScreenCTM().inverse()).x;
+      const p = pts[1200 - Math.max(0, Math.min(1200, Math.round(((px - L) / (W - L - R)) * 1200)))];
+      cross.setAttribute("x1", x(p.z)); cross.setAttribute("x2", x(p.z)); cross.setAttribute("opacity", 0.5);
+      showTip(e, `<strong>z = ${p.z.toFixed(3)}</strong><br>exact log₂(1 + 2<sup>z</sup>) = ${p.g.toFixed(4)}<br>lines only: error ${p.lines.toFixed(4)} nats<br>with the table: error ${p.table.toExponential(1)} nats`);
+    });
+    hitbox.addEventListener("pointerleave", () => { hideTip(); cross.setAttribute("opacity", 0); });
+  })();
+
+  // ------------------------------------------------------------ reduced-bit sweep
+  (function reducedBit() {
+    const RB = D.sweeps && D.sweeps.reducedBit;
+    if (!RB || !RB.rows) return;
+    const KERNELS = [["fp32", "FuseLSE (fp32)"], ["fp16", "FuseLSE16 (fp16)"], ["q106", "IntLSE-Q10.6"]];
+    const seg = document.getElementById("rb-seg");
+    const W = 832, H = 360, L = 64, R = 40, TOP = 26, BOT = 52;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Speedup over torch.logsumexp against N for the selected kernel, ours and the paper's" });
+    document.getElementById("rb-plot").appendChild(svg);
+    const Ns = RB.rows.map((r) => r.N);
+    const x = (n) => L + (Math.log2(n) - 1) / (Math.log2(Ns[Ns.length - 1]) - 1) * (W - L - R);
+    const yMax = 14, y = (v) => TOP + (1 - v / yMax) * (H - TOP - BOT);
+    function draw(key) {
+      svg.textContent = "";
+      el("rect", { x: x(16384) - 12, y: TOP, width: 24, height: H - TOP - BOT, fill: "var(--paper)" }, svg);
+      for (const v of [0, 2, 4, 6, 8, 10, 12, 14]) {
+        el("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }, svg);
+        text(svg, L - 10, y(v) + 4, v + "×", { "text-anchor": "end", "font-size": 13 });
+      }
+      for (const n of [2, 16, 128, 1024, 8192, 65536]) text(svg, x(n), H - BOT + 22, fmtN(n), { "text-anchor": "middle", "font-size": 13 });
+      text(svg, (L + W - R) / 2, H - 8, "Values per row, N (512 rows)", { "text-anchor": "middle", "font-size": 13 });
+      text(svg, L, 14, "Speedup over torch.logsumexp", { "font-size": 13 });
+      el("polyline", { points: RB.rows.map((r) => `${x(r.N)},${y(r[key])}`).join(" "), fill: "none", stroke: "var(--fuselse)", "stroke-width": 2 }, svg);
+      RB.rows.forEach((r) => {
+        if (r["paper_" + key] != null) el("circle", { cx: x(r.N), cy: y(r["paper_" + key]), r: 5, fill: "none", stroke: "var(--ink)", "stroke-width": 1.5 }, svg);
+        el("circle", { cx: x(r.N), cy: y(r[key]), r: 4.5, fill: "var(--fuselse)", stroke: "var(--plate)", "stroke-width": 2 }, svg);
+        const h = el("rect", { x: x(r.N) - 12, y: TOP, width: 24, height: H - TOP - BOT, fill: "transparent" }, svg);
+        const paper = r["paper_" + key] != null ? `${r["paper_" + key].toFixed(1)}× on the paper’s V100` : "no paper value";
+        hit(h, `<strong>N = ${fmtN(r.N)}</strong><br>${r[key].toFixed(1)}× on our H100<br>${paper}<br>fp32 kernel here: ${r.fp32.toFixed(1)}×`);
+      });
+      const last = RB.rows[RB.rows.length - 1];
+      text(svg, x(last.N) - 8, y(last[key]) - 12, "our H100", { "text-anchor": "end", "font-size": 13, fill: "var(--ink)" });
+    }
+    KERNELS.forEach(([key, name], i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn"; b.textContent = name;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", i === 0 ? "true" : "false");
+      b.addEventListener("click", () => {
+        seg.querySelectorAll("button").forEach((o) => o.setAttribute("aria-checked", o === b ? "true" : "false"));
+        draw(key);
+      });
+      seg.appendChild(b);
+    });
+    draw("fp32");
+  })();
+
+  // ------------------------------------------------------------ applications
+  (function appsChart() {
+    const A = D.apps || {};
+    const groups = [];
+    if (A.rlhf) groups.push({ title: "RLHF log-probabilities, FuseLSE vs torch.logsumexp", rows: A.rlhf.rows.map((r) => ({
+      label: `${r.model}, vocabulary ${fmtN(r.V)}`, v: r.fused_speedup, p: r.paper_fused_speedup,
+      tip: `GPU IntLSE vs torch: ${r.int_speedup.toFixed(1)}× (paper ${r.paper_int_speedup.toFixed(1)}×)<br>FuseLSE error ${r.fused_err.toExponential(2)}` })) });
+    if (A.pyjuice) groups.push({ title: "Probabilistic circuit, FuseLSE vs PyJuice’s Triton kernel", rows: A.pyjuice.rows.map((r) => ({
+      label: `${r.K} latents`, v: r.vs_pyjuice, p: r.paper_vs_pyjuice,
+      tip: `FuseLSE vs torch.logsumexp: ${r.fused_speedup.toFixed(1)}× (paper ${r.paper_fused_speedup.toFixed(1)}×)` })) });
+    if (A.particle_filter) groups.push({ title: "Particle filter on a CPU, IntLSE vs NumPy", rows: A.particle_filter.rows.map((r) => ({
+      label: `${fmtN(r.N)} particles`, v: r.numpy, p: r.paper_numpy,
+      tip: `vs SciPy: ${r.scipy.toFixed(1)}× (paper ${r.paper_scipy.toFixed(1)}×)<br>vs PyTorch: ${r.torch.toFixed(1)}× (paper ${r.paper_torch.toFixed(1)}×)<br>mean error ${r.err.toExponential(1)} (paper ${r.paper_err.toExponential(1)})` })) });
+    if (!groups.length) return;
+    document.getElementById("apps-legend").innerHTML =
+      `<li><span class="key dot" style="--c: var(--fuselse)"></span>Ours</li><li><span class="key ring"></span>Paper</li>`;
+    const ROW = 26, HEAD = 34, L = 230, R = 40, TOP = 6;
+    const H = TOP + groups.reduce((s, g) => s + HEAD + g.rows.length * ROW, 0) + 48, W = 832;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Speedups inside three programs, ours and the paper's" });
+    document.getElementById("apps-plot").appendChild(svg);
+    const lo = 0.8, hi = 12, x = (v) => L + (Math.log(v / lo) / Math.log(hi / lo)) * (W - L - R);
+    for (const v of [1, 2, 4, 8]) {
+      el("line", { class: "grid", x1: x(v), x2: x(v), y1: TOP, y2: H - 40 }, svg);
+      text(svg, x(v), H - 22, v + "×", { "text-anchor": "middle", "font-size": 13 });
+    }
+    text(svg, (L + W - R) / 2, H - 4, "Speedup, log scale", { "text-anchor": "middle", "font-size": 13 });
+    let yy = TOP;
+    groups.forEach((g) => {
+      text(svg, 8, yy + 22, g.title, { "font-size": 14, fill: "var(--ink)", "font-weight": 600 });
+      yy += HEAD;
+      g.rows.forEach((r) => {
+        const cy = yy + ROW / 2;
+        text(svg, L - 14, cy + 5, r.label, { "text-anchor": "end", "font-size": 13 });
+        el("line", { x1: x(Math.min(r.v, r.p)), x2: x(Math.max(r.v, r.p)), y1: cy, y2: cy, stroke: "var(--rule)", "stroke-width": 2 }, svg);
+        el("circle", { cx: x(r.p), cy, r: 6, fill: "none", stroke: "var(--ink)", "stroke-width": 1.5 }, svg);
+        el("circle", { cx: x(r.v), cy, r: 5.5, fill: "var(--fuselse)", stroke: "var(--plate)", "stroke-width": 2 }, svg);
+        const h = el("rect", { x: 0, y: yy, width: W, height: ROW, fill: "transparent" }, svg);
+        hit(h, `<strong>${r.label}</strong><br>${r.v.toFixed(2)}× here, ${r.p.toFixed(2)}× in the paper<br>${r.tip}`);
+        yy += ROW;
+      });
+    });
   })();
 })();

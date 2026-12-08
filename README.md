@@ -26,6 +26,10 @@ reduced-bit kernels reproduce the authors' errors exactly but miss one cell of o
 
 An illustrated walk-through of the method and these results is in [`explainer/`](explainer/) (open `explainer/index.html`).
 
+## Takeaway
+
+<!-- To be written by the author (yhna940), not by the agent. -->
+
 ## Claim
 
 At `(512, 128256)` float32, single-pass FuseLSE is 1.8–2.1x faster per call than `torch.compile` and XLA on V100, H100, and H200, with compile time excluded. It is 6.3–6.9x faster than eager `torch.logsumexp` (Table 6 does not print eager milliseconds).

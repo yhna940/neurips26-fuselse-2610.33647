@@ -119,7 +119,8 @@ figcaption {
 .plot { overflow-x: auto; }
 .plot svg { display: block; width: 100%; height: auto; max-width: 52rem; min-width: 40rem; }
 .nowrap { white-space: nowrap; }
-.plot text { font-family: var(--sans); fill: var(--graphite); }
+.plot text { font-family: var(--sans); }
+.plot text:not([fill]) { fill: var(--graphite); }
 .plot .axis { stroke: var(--rule); stroke-width: 1; }
 .plot .grid { stroke: var(--rule); stroke-width: 1; opacity: 0.6; }
 .tip {
@@ -149,3 +150,74 @@ thead th { font-weight: 600; color: var(--graphite); }
 .video figcaption { margin-top: 0.75rem; }
 .terms { padding-left: 1.2rem; margin: 0 0 1.1rem; }
 .terms li { margin-bottom: 0.7rem; }
+
+/* ---- Revision 2026-12-08: shared additions (verdict strip, clip controls, side captions, math) ---- */
+
+/* Verdict in brief, right under the hero */
+.verdict-strip {
+  margin: 3rem 0 0; padding: 1.25rem 0;
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 1rem 2rem; align-items: start;
+  font-family: var(--sans);
+}
+.vs-word { font: 600 1.375rem/1.25 var(--sans); margin: 0; }
+.vs-word a { text-decoration-thickness: 2px; }
+.verdict-strip dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 1rem 1.5rem; margin: 0; }
+.verdict-strip dt { font-size: 0.875rem; line-height: 1.3; color: var(--graphite); }
+.verdict-strip dd { margin: 0.2rem 0 0; font: 600 1.375rem/1.2 var(--sans); }
+.verdict-strip dd.vs-note { font: 400 0.875rem/1.3 var(--sans); color: var(--graphite); margin: 0.15rem 0 0; }
+@media (max-width: 720px) { .verdict-strip { grid-template-columns: 1fr; } }
+
+/* Manim clips: a click plays or pauses; the corner button says which */
+.clip-wrap { position: relative; }
+.clip-wrap video { cursor: pointer; }
+.clip-btn {
+  display: block; margin-top: 0.6rem;
+  font: 500 0.875rem/1 var(--sans); color: var(--ink);
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 999px;
+  padding: 0.45rem 0.9rem; cursor: pointer;
+}
+.clip-btn:hover { border-color: var(--graphite); }
+
+/* Wide screens: figures keep the chart width and put the caption beside them */
+@media (min-width: 1180px) {
+  figure.wide, figure.hero {
+    display: grid; grid-template-columns: minmax(0, 52rem) minmax(0, 1fr); column-gap: 2.5rem;
+  }
+  figure.wide > *, figure.hero > * { grid-column: 1; }
+  figure.wide > figcaption, figure.hero > figcaption {
+    grid-column: 2; grid-row: 1 / span var(--rows, 2); align-self: start; margin-top: 0;
+  }
+}
+
+/* Math */
+.katex { font-size: 1.04em; }
+.formula .katex-display { margin: 0; }
+.formula { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.prose .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.15rem 0; }
+
+/* Segmented control and legend keys */
+.seg { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; }
+.btn[aria-checked="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.key.line { height: 0; border-top: 2px solid var(--c); border-radius: 0; width: 1.4rem; background: none; }
+.key.line.dashed { border-top-style: dashed; }
+.key.dot { border-radius: 50%; }
+.key.ring { border-radius: 50%; background: none; border: 1.5px solid var(--ink); }
+
+/* FuseLSE: the N slider hero and the merge widget */
+.hero.sweep .scrub { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin: 0 0 1rem; font: 500 1rem var(--sans); }
+.scrub label { display: flex; gap: 0.5rem; white-space: nowrap; }
+.scrub output { font-weight: 650; min-width: 7ch; font-variant-numeric: tabular-nums; }
+.scrub input[type="range"] { flex: 1 1 16rem; accent-color: var(--fuselse); min-height: 2rem; }
+.hero.sweep .plot svg { cursor: pointer; touch-action: none; }
+.hero-note { font: 400 1rem/1.5 var(--sans); color: var(--ink); max-width: 52rem; margin: 0.75rem 0 0; min-height: 3em; }
+.merge-inputs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.75rem; }
+.merge-inputs input {
+  width: 5.25rem; font: 500 1rem var(--sans); font-variant-numeric: tabular-nums;
+  color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: 0.4rem 0.5rem;
+}
+.merge-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.75rem; }
+.merge-out { font: 400 1rem/1.5 var(--sans); max-width: 52rem; margin: 0.5rem 0 0; }
+.merge .plot g[tabindex] { cursor: help; }
+.plot.fit svg { min-width: 0; max-width: 52rem; }
+@media (max-width: 720px) { .katex-display .katex { font-size: 0.95em; } }

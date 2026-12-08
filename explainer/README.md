@@ -23,6 +23,7 @@ A static page that explains FuseLSE and shows this reproduction's H100 results. 
 | `figures.py` | the Manim scenes behind the page's explanatory videos: `Race` (the hero), `Fold`, and `IntLSE` |
 | `mstyle.py` | colours, font, and the `data.js` loader shared by the Manim scenes; the colours are the page's |
 | `media/` | the rendered videos (`<Scene>.mp4`) and their poster frames (`<Scene>.png`) |
+| `vendor/katex/` | KaTeX 0.16.22 (MIT, its `LICENSE` alongside), served locally to typeset the formulas |
 | `render_media.sh` | renders `hero.gif` and `media/` with Manim in Docker (`explainer/render_media.sh [Scene ...]`) |
 | `hero.gif` | the scene as a GIF, for the README and the kernel card |
 | `build_chart.py` | writes `results.svg`, the static result chart under the GIF in the README, from `data.js` |
@@ -30,3 +31,7 @@ A static page that explains FuseLSE and shows this reproduction's H100 results. 
 | `DESIGN.md` | design brief, tokens, and the review notes behind the page |
 
 Open `index.html` directly in a browser to preview it; it loads nothing over the network except web fonts.
+
+## Why this concept
+
+<!-- To be written by the author (yhna940), not by the agent: why this paper's idea was chosen for an explainer. -->

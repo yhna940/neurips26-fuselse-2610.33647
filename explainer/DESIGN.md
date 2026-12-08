@@ -50,3 +50,12 @@ Verdict, Use it, Limits and credits
 - The first idea for the hero was a speedup bar chart. That is the default, and it shows the result without the reason. **Changed** to the race, which shows both.
 - An "arithmetic vs memory" roofline plot was considered. It is jargon for this audience. **Replaced** with a plain bytes-vs-time chart and one reference line.
 - The fold animation uses real values and prints each merge. Its final value is checked against a direct log Σ exp, so the formula is shown working rather than asserted.
+
+## Revision, 2026-12-08: interaction, math, and layout
+
+- The Manim clips lost the browser's controls, which covered the captions burned into the bottom of each video; a click on the video, or the button under it, plays or pauses.
+- Formulas are typeset with a local copy of KaTeX (`vendor/katex/`), so the page still loads nothing but fonts from the network.
+- A verdict strip under the hero gives the verdict and its key numbers before the explanation starts.
+- On wide screens a figure keeps the 52rem chart width and puts its caption in the column beside it, instead of leaving the right third of the page empty.
+- The hero is now the authors' N sweep on our H100: drag N and the two bars show torch.logsumexp and FuseLSE at that size, with the speedup curve (and the paper's V100 rings) under them. It shows both regimes, launch-bound below N = 32,000 and memory-bound above, where the race video (now under "Why logsumexp is worth a kernel") shows only the one shape.
+- New figures: a merge widget (edit eight values, shuffle them, or try values where exp overflows float32; the tree is computed in float32 like the kernel and checked against a float64 log-sum-exp), the error of one IntLSE merge computed bit for bit from the authors' integer steps and `LUT64`, the reduced-bit sweep, and the three applications as a dot plot.

@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="style.css">
+<script defer src="vendor/katex/katex.min.js"></script>
+<script defer src="vendor/katex/auto-render.min.js"></script>
 <script src="data.js"></script>
 </head>
 <body>
@@ -28,26 +31,42 @@
     <p class="lede">On a large vocabulary, logsumexp is limited by how fast the GPU can read memory, not by arithmetic. FuseLSE reads each row once. We re-ran the paper’s H100 and H200 benchmarks with the authors’ kernel, and every time lands within 1% of the paper.</p>
   </section>
 
-  <figure class="hero video" aria-labelledby="race-cap">
+  <figure class="hero sweep" aria-labelledby="hn-cap">
+    <div class="scrub">
+      <label for="hn-range">Values per row, N <output id="hn-out">—</output></label>
+      <input id="hn-range" type="range" min="0" max="17" step="1" value="17">
+    </div>
+    <div class="plot" id="hn-plot"></div>
+    <p class="hero-note" id="hn-note" aria-live="polite"></p>
+    <figcaption id="hn-cap">Measured time for one logsumexp over 512 rows of N float32 values on an H100, for every N of the authors’ sweep (inputs drawn from U(−100,&nbsp;0), the Table 6 distribution). Drag to change N. The ring marks the paper’s speedup on its V100 at the same N.</figcaption>
+  </figure>
+
+  <aside class="verdict-strip" aria-label="Verdict in brief">
+    <p class="vs-word">Verdict: <a href="#verdict" id="vs-word">verified</a></p>
+    <dl id="vs-stats"></dl>
+  </aside>
+
+
+  <section class="prose" aria-labelledby="why">
+    <h2 id="why">Why logsumexp is worth a kernel</h2>
+    <p>Logsumexp, \(\log \sum_i e^{x_i}\), is how models add up probabilities without overflowing. Every cross-entropy loss over a vocabulary computes one per token, and so do sampling, probabilistic circuits, and particle filters. The paper’s benchmark shape uses 128,256 columns, the size of Llama&nbsp;3’s vocabulary.</p>
+    <p>At that size the arithmetic is cheap and the memory traffic is not. PyTorch’s <code>torch.logsumexp</code> runs as a chain of nine kernels. Four of them sweep the whole tensor: find the max, subtract it, take exp, and sum. The subtract and the exp each write a full-size intermediate back to memory, so one call moves the tensor six times. <code>torch.compile</code> fuses the chain into one kernel, but that kernel still loops over each row twice: once for the max and once for the sum.</p>
+  </section>
+
+  <figure class="video wide" aria-labelledby="race-cap">
     <video class="clip" src="media/Race.mp4" poster="media/Race.png" muted loop playsinline controls preload="metadata" aria-describedby="race-cap"></video>
     <figcaption id="race-cap">One logsumexp call over a 512&thinsp;×&thinsp;128,256 float32 tensor (263&nbsp;MB) on an H100, slowed down 10,000 times. Each lane ends at the method’s measured time, and its bar fills once per full trip of the tensor through GPU memory: six for eager PyTorch, two for <code>torch.compile</code>, one for FuseLSE. The trips are counted from the kernels each method launches (PyTorch 2.14.1); eager’s five small kernels, which touch only 512 values, are left out.</figcaption>
   </figure>
 
-  <section class="prose" aria-labelledby="why">
-    <h2 id="why">Why logsumexp is worth a kernel</h2>
-    <p>Logsumexp, log&thinsp;Σ&thinsp;exp(x<sub>i</sub>), is how models add up probabilities without overflowing. Every cross-entropy loss over a vocabulary computes one per token, and so do sampling, probabilistic circuits, and particle filters. The paper’s benchmark shape uses 128,256 columns, the size of Llama&nbsp;3’s vocabulary.</p>
-    <p>At that size the arithmetic is cheap and the memory traffic is not. PyTorch’s <code>torch.logsumexp</code> runs as a chain of nine kernels. Four of them sweep the whole tensor: find the max, subtract it, take exp, and sum. The subtract and the exp each write a full-size intermediate back to memory, so one call moves the tensor six times. <code>torch.compile</code> fuses the chain into one kernel, but that kernel still loops over each row twice: once for the max and once for the sum.</p>
-  </section>
-
   <section class="prose" aria-labelledby="how">
     <h2 id="how">How one read is enough</h2>
     <p>Two-pass implementations find the max first so that exp never overflows. FuseLSE never needs it, because log-sum-exp can be merged two values at a time, and the merge is itself overflow-safe:</p>
-    <p class="formula">lse(a, b) = max(a, b) + log(1 + exp(min(a, b) − max(a, b)))</p>
+    <p class="formula">\[\operatorname{lse}(a, b) = \max(a, b) + \log\!\left(1 + e^{\,\min(a, b) - \max(a, b)}\right)\]</p>
     <p>Three facts make this work, and each takes one line to check.</p>
     <ul class="terms">
-      <li><strong>It is exact.</strong> lse(a, b) is log(e<sup>a</sup> + e<sup>b</sup>). Factor out the larger term: log(e<sup>max</sup> (1 + e<sup>min − max</sup>)) = max + log(1 + e<sup>min − max</sup>). Nothing is approximated.</li>
-      <li><strong>It cannot overflow.</strong> min − max is never positive, so the exp is between 0 and 1 and the log’s argument is between 1 and 2. Whatever the inputs, every intermediate stays small. That is the job the separate max pass does in a two-pass kernel, done here inside each merge.</li>
-      <li><strong>Order does not matter.</strong> Merging a, b, then c gives log(e<sup>a</sup> + e<sup>b</sup> + e<sup>c</sup>), and so does any other order or grouping, because the merge is just addition of the e<sup>x</sup> carried in log form. So a thread can hold one running value, and partial results can be merged in a tree. In floating point the grouping changes the last bits, which is part of the 10<sup>−6</sup>-scale error.</li>
+      <li><strong>It is exact.</strong> \(\operatorname{lse}(a, b)\) is \(\log(e^a + e^b)\). Factor out the larger term: \(\log\bigl(e^{\max}(1 + e^{\min - \max})\bigr) = \max + \log(1 + e^{\min - \max})\). Nothing is approximated.</li>
+      <li><strong>It cannot overflow.</strong> \(\min - \max\) is never positive, so the exp is between 0 and 1 and the log’s argument is between 1 and 2. Whatever the inputs, every intermediate stays small. That is the job the separate max pass does in a two-pass kernel, done here inside each merge.</li>
+      <li><strong>Order does not matter.</strong> Merging a, b, then c gives \(\log(e^a + e^b + e^c)\), and so does any other order or grouping, because the merge is just addition of the \(e^x\) carried in log form. So a thread can hold one running value, and partial results can be merged in a tree. In floating point the grouping changes the last bits, which is part of the \(10^{-6}\)-scale error.</li>
     </ul>
     <p>The kernel keeps exactly one number per thread. Each of 256 threads folds the values it reads into its running result, then threads merge their partial results in a tree, first inside each 32-thread warp and then across warps.</p>
     <p>The price is arithmetic: one exp and one log per element, where a two-pass kernel needs one exp. On a GPU that is free, because the exp and log run on special function units while the kernel waits on memory anyway. On a CPU it is not, which is where the paper’s second kernel comes in.</p>
@@ -56,6 +75,18 @@
   <figure class="video wide" aria-labelledby="fold-cap">
     <video class="clip" src="media/Fold.mp4" poster="media/Fold.png" muted loop playsinline controls preload="metadata" aria-describedby="fold-cap"></video>
     <figcaption id="fold-cap">Eight sample values merged pairwise in a tree, with the arithmetic of each merge on screen. The real kernel does the same over 128,256 values per row, with 256 threads per row: each thread folds its values, then threads merge inside a warp and warps inside the block.</figcaption>
+  </figure>
+
+  <figure class="wide merge" aria-labelledby="merge-cap">
+    <div class="merge-inputs" id="merge-inputs" role="group" aria-label="Eight values to merge"></div>
+    <div class="merge-actions">
+      <button type="button" class="btn" id="merge-shuffle">Shuffle the order</button>
+      <button type="button" class="btn" id="merge-big">Try huge values</button>
+      <button type="button" class="btn" id="merge-reset">Reset</button>
+    </div>
+    <div class="plot" id="merge-plot"></div>
+    <p class="merge-out" id="merge-out" aria-live="polite"></p>
+    <figcaption id="merge-cap">Try the merge yourself. Edit any value, shuffle the order, or try values of several hundred, where <code>exp</code> alone overflows float32. Every box is one merge, computed in float32 in your browser the way the kernel does it; the line under the tree compares the result with log&thinsp;Σ&thinsp;exp computed directly in float64.</figcaption>
   </figure>
 
   <section class="prose" aria-labelledby="found">
@@ -81,19 +112,25 @@
   <section class="prose" aria-labelledby="cpu">
     <h2 id="cpu">The other half: IntLSE on a CPU</h2>
     <p>A CPU has no special function units, so there the exp and log are the slow part, not the memory. The paper’s second kernel, IntLSE, keeps the same one-pass merge but does it in integers, eight lanes at a time with AVX2.</p>
-    <p>The trick is to work in base 2. Each value is multiplied by log<sub>2</sub>&thinsp;e and stored as a Q16.16 fixed-point integer: 16 bits for the whole part, 16 for the fraction. The merge becomes max + log<sub>2</sub>(1 + 2<sup>z</sup>), with z = min − max ≤ 0, and both remaining pieces turn into cheap integer steps:</p>
+    <p>The trick is to work in base 2. Each value is multiplied by \(\log_2 e\) and stored as a Q16.16 fixed-point integer: 16 bits for the whole part, 16 for the fraction. The merge becomes \(\max + \log_2(1 + 2^z)\), with \(z = \min - \max \le 0\), and both remaining pieces turn into cheap integer steps:</p>
     <ul class="terms">
-      <li><strong>2<sup>z</sup> is a shift.</strong> Write z as a whole number −k plus a fraction f. Then 2<sup>z</sup> = 2<sup>f</sup>&thinsp;/&thinsp;2<sup>k</sup>. Dividing by 2<sup>k</sup> is a right shift by k bits, and 2<sup>f</sup> for f between 0 and 1 is approximated by the straight line 1 + f, which is exact at both ends. That is Mitchell’s approximation. Call the result M; it lies between 0 and 1.</li>
-      <li><strong>log<sub>2</sub>(1 + M) is approximately M.</strong> The same straight-line idea: on 0 to 1, log<sub>2</sub>(1 + u) and u agree at both ends and differ by at most about 0.09 in between.</li>
+      <li><strong>\(2^z\) is a shift.</strong> Write z as a whole number \(-k\) plus a fraction f. Then \(2^z = 2^f / 2^k\). Dividing by \(2^k\) is a right shift by k bits, and \(2^f\) for f between 0 and 1 is approximated by the straight line \(1 + f\), which is exact at both ends. That is Mitchell’s approximation. Call the result M; it lies between 0 and 1.</li>
+      <li><strong>\(\log_2(1 + M)\) is approximately M.</strong> The same straight-line idea: on 0 to 1, \(\log_2(1 + u)\) and u agree at both ends and differ by at most about 0.09 in between.</li>
       <li><strong>A table fixes what the two lines miss.</strong> The leftover error depends only on M, so the authors tabulated it in 64 bins, indexed by M’s top six fraction bits, and add the entry back. A merge is then a compare, a subtract, a shift, an add, and one lookup: no exp, no log.</li>
     </ul>
-    <p>Within each bin the correction is a constant, so some error is left over. That is the price: errors around 10<sup>−3</sup> instead of 10<sup>−6</sup>.</p>
+    <p>Within each bin the correction is a constant, so some error is left over. That is the price: errors around \(10^{-3}\) instead of \(10^{-6}\).</p>
     <p>We built the authors’ CPU kernel with their flags and ran both of the paper’s CPU tables, one thread each, at 128 rows of 128,256 values. The errors match Table 4 on all nine inputs, most of them to within 3%, so the accuracy claim is <span id="intlse-accuracy">verified</span>. The speed shows Table 5’s pattern. PyTorch slows down as more values underflow, and IntLSE takes the same time on every input. Our CPU is <span id="intlse-cpu"></span>, not the paper’s Xeon Gold 6148, so the times themselves are not compared.</p>
   </section>
 
   <figure class="video wide" aria-labelledby="intlse-cap">
     <video class="clip" src="media/IntLSE.mp4" poster="media/IntLSE.png" muted loop playsinline controls preload="metadata" aria-describedby="intlse-cap"></video>
     <figcaption id="intlse-cap">IntLSE’s merge in base 2, step by step: the whole part of z becomes a right shift, two straight lines stand in for 2<sup>f</sup> and log<sub>2</sub>(1&nbsp;+&nbsp;u), and the authors’ 64-entry table (<code>LUT64</code> in <code>lse_kernel_simd.c</code>) adds back what the lines miss.</figcaption>
+  </figure>
+
+  <figure class="chart wide" aria-labelledby="lut-cap">
+    <ul class="legend" id="lut-legend"></ul>
+    <div class="plot" id="lut-plot"></div>
+    <figcaption id="lut-cap">Error of one IntLSE merge against the exact \(\log_2(1 + 2^z)\), in natural-log units, for every gap z between the two values. Computed in your browser with the authors’ integer steps and their <code>LUT64</code>, bit for bit. Without the table the two straight lines are off by up to 0.06; with it, by at most 0.005. Hover to read a value.</figcaption>
   </figure>
 
   <figure class="chart wide" aria-labelledby="cpu-cap">
@@ -109,14 +146,26 @@
     <p>Our pre-set rule marks the reduced-bit run “not consistent” for one cell. At N = 16,384, IntLSE-Q10.6 was not faster than the fp32 kernel. The 32 MiB input fits in the H100’s 50 MB L2 cache there, and the fp32 kernel briefly jumps to about 10×. That is likely the reason, but we did not test it, and we kept the rule.</p>
   </section>
 
+  <figure class="chart wide" aria-labelledby="rb-cap">
+    <div class="seg" role="radiogroup" aria-label="Kernel" id="rb-seg"></div>
+    <div class="plot" id="rb-plot"></div>
+    <figcaption id="rb-cap">Speedup over <code>torch.logsumexp</code> for 512 rows of N values from U(−100,&nbsp;0), the authors’ reduced-bit sweep. Dots are our H100 run, rings the authors’ V100 result file. The shaded band marks N&thinsp;=&thinsp;16,384, where the input still fits in the H100’s L2 cache.</figcaption>
+  </figure>
+
   <section class="prose" aria-labelledby="apps">
     <h2 id="apps">Inside real workloads</h2>
     <p>The paper also swaps the kernels into three real programs, and we ran the authors’ scripts for all three, unchanged, on hardware the paper did not use.</p>
     <p>In RLHF training, TRL computes each token’s log-probability with a logsumexp over the vocabulary. With FuseLSE in place of <code>torch.logsumexp</code>, that step ran <span id="rlhf-range"></span> faster on an H100 across four vocabulary sizes, against <span id="rlhf-paper"></span> on the paper’s V100.</p>
     <p>In a probabilistic circuit, every sum node is a weighted logsumexp over its children. With FuseLSE in PyJuice’s sum layers, a forward pass over MNIST ran <span id="pc-torch"></span> faster than with <code>torch.logsumexp</code> and <span id="pc-pj"></span> faster than PyJuice’s own Triton kernel (V100: <span id="pc-pj-paper"></span>).</p>
     <p>In a particle filter on a CPU, where every step normalizes the particle weights with a logsumexp, IntLSE ran <span id="pf-range"></span>, with mean errors next to the authors’ at every particle count.</p>
-    <p>Our pre-set rule marks the RLHF run “not consistent” for one reason. Before the run, we capped FuseLSE’s error at 10<sup>−5</sup> without checking the authors’ results. Their GPT-2 row and ours both come out at 1.84&thinsp;×&thinsp;10<sup>−5</sup>, above that cap. We kept the rule as written.</p>
+    <p>Our pre-set rule marks the RLHF run “not consistent” for one reason. Before the run, we capped FuseLSE’s error at \(10^{-5}\) without checking the authors’ results. Their GPT-2 row and ours both come out at \(1.84 \times 10^{-5}\), above that cap. We kept the rule as written.</p>
   </section>
+
+  <figure class="chart wide" aria-labelledby="apps-cap">
+    <ul class="legend" id="apps-legend"></ul>
+    <div class="plot" id="apps-plot"></div>
+    <figcaption id="apps-cap">Speedup inside each program, log scale. Dots are our runs (RLHF and the circuit on an H100, the particle filter on one CPU thread), rings the paper’s (V100 and Xeon). Hover a row for the other comparisons the authors’ scripts report.</figcaption>
+  </figure>
 
   <section class="prose" aria-labelledby="verdict">
     <h2 id="verdict">Verdict: <span id="verdict-word">verified</span></h2>
@@ -130,7 +179,7 @@
 
   <section class="prose" aria-labelledby="use">
     <h2 id="use">Use it</h2>
-    <p>The kernel is packaged for the Hugging Face <code>kernels</code> library and published as a model repository, so it loads with <code>get_local_kernel</code> after a download (the Kernel Hub, which <code>get_kernel</code> reads, needs publisher access we are waiting for). <code>logsumexp</code> is a drop-in for <code>torch.logsumexp</code> with autograd, and falls back to PyTorch for anything other than float32 CUDA tensors reduced over the last dimension.</p>
+    <p>The kernel is packaged for the Hugging Face <code>kernels</code> library and published as a model repository, so it loads with <code>get_local_kernel</code> after a download (the Kernel Hub, which <code>get_kernel</code> reads, needs publisher access that this project does not have). <code>logsumexp</code> is a drop-in for <code>torch.logsumexp</code> with autograd, and falls back to PyTorch for anything other than float32 CUDA tensors reduced over the last dimension.</p>
 <pre><code>from pathlib import Path
 import torch
 from huggingface_hub import snapshot_download

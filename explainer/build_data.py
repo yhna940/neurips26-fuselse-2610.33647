@@ -77,6 +77,12 @@ def sweeps() -> dict:
         big = [r for r in d["rows"] if r["N"] >= 32000]
         out["microbench"] = {"pattern": d["pattern"], "large": span([r["fuselse"] for r in big]),
                              "paperLarge": span([r["paper_fuselse"] for r in big])}
+        # The hero's N slider: one input range (the Table 6 distribution), every N.
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        g = next(r for r in raw["ranges"] if r["range_label"] == "U(-100,0)")["gpu_timing"]
+        paper_rows = {r["N"]: r for r in d["rows"] if r["range"] == "U(-100,0)"}
+        out["curve"] = {"B": raw["B"], "range": "U(-100,0)", "N": g["N"], "torchMs": g["torch_ms"],
+                        "fuselseMs": g["fuselse_ms"], "paperSpeedup": [paper_rows[n]["paper_fuselse"] for n in g["N"]]}
     for path in sorted((ROOT / "results" / "sweeps").glob("reduced_bit-*.json"))[:1]:
         ours = json.loads(path.read_text(encoding="utf-8"))
         d = judge_reduced_bit(ours)
@@ -85,7 +91,10 @@ def sweeps() -> dict:
                              "fp16": span([r["speedup_fp16"] for r in big]),
                              "paperFp16": span([d["paper"][r["N"]]["speedup_fp16"] for r in big]),
                              "q106": span([r["speedup_q106"] for r in big]),
-                             "paperQ106": span([d["paper"][r["N"]]["speedup_q106"] for r in big])}
+                             "paperQ106": span([d["paper"][r["N"]]["speedup_q106"] for r in big]),
+                             "rows": [{"N": r["N"], **{k: r[f"speedup_{k}"] for k in ("fp32", "fp16", "q106")},
+                                       **{"paper_" + k: d["paper"][r["N"]].get(f"speedup_{k}") for k in ("fp32", "fp16", "q106")}}
+                                      for r in ours["results"]]}
     return out
 
 
