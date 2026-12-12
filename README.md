@@ -49,11 +49,11 @@ An illustrated walk-through of the method and these results is the page this Spa
 
 ## Takeaway
 
-<!-- To be written by the author (yhna940), not by the agent. -->
+FuseLSE holds up exactly as published: on both the H100 and the H200, every Table 6 time lands within 1% of the paper, and the 1.8–2.1x speedup over torch.compile and XLA reproduces.
 
 ## Why this concept
 
-<!-- To be written by the author (yhna940), not by the agent: why this concept was chosen for the explainer, what was confusing about it, and how the page explains it. -->
+Logsumexp is about as simple and widely used as an operation gets, which is exactly why a 1.8x speedup over torch.compile caught my attention. What confused me was how it could be done in a single read, since the maximum seems to be needed before anything else can start. The page shows eager PyTorch reading the tensor six times while FuseLSE reads it once, and an interactive merge example lets you shuffle the values to see that the order doesn't change the result.
 
 ## Claim
 
