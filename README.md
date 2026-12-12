@@ -1,3 +1,19 @@
+---
+title: FuseLSE, reproduced
+emoji: ➕
+colorFrom: gray
+colorTo: blue
+sdk: static
+app_file: explainer/index.html
+pinned: false
+license: mit
+short_description: Logsumexp in one read of memory, reproduced on H100 and H200
+tags:
+  - neurips-2026
+  - reproducibility
+  - modal
+---
+
 # FuseLSE reproduction (arXiv 2610.33647)
 
 Independent reproduction of **Table 6 (Appendix A.2)** from
@@ -5,6 +21,11 @@ Independent reproduction of **Table 6 (Appendix A.2)** from
 ([arXiv 2610.33647v3](https://arxiv.org/abs/2610.33647v3)), using the authors'
 released kernel ([lingyunyao/fuselse](https://github.com/lingyunyao/fuselse) at `5a4d912`,
 vendored unmodified in `third_party/fuselse`).
+
+- Space (explainer page + this reproduction): [yhna/fuselse-repro-neurips26](https://huggingface.co/spaces/yhna/fuselse-repro-neurips26)
+- Kernel package: [yhna/fuselse-kernel](https://huggingface.co/yhna/fuselse-kernel)
+- Agent trace: [yhna/agent-trace-fuselse-repro-neurips26](https://huggingface.co/datasets/yhna/agent-trace-fuselse-repro-neurips26)
+- Entry point: `reproduce.sh`; summary numbers: [`results.json`](results.json)
 
 ## TL;DR
 
@@ -24,11 +45,15 @@ reduced-bit kernels reproduce the authors' errors exactly but miss one cell of o
 
 ![Dot plot of Table 6: milliseconds per call for FuseLSE, torch.compile, and JAX/XLA on the H100 and H200, our means against the paper's values, each within 1%](explainer/results.svg)
 
-An illustrated walk-through of the method and these results is in [`explainer/`](explainer/) (open `explainer/index.html`).
+An illustrated walk-through of the method and these results is the page this Space opens on (source in [`explainer/`](explainer/)).
 
 ## Takeaway
 
 <!-- To be written by the author (yhna940), not by the agent. -->
+
+## Why this concept
+
+<!-- To be written by the author (yhna940), not by the agent: why this concept was chosen for the explainer, what was confusing about it, and how the page explains it. -->
 
 ## Claim
 

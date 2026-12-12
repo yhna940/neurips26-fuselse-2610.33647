@@ -1,0 +1,24 @@
+{
+  "schema": "neurips26-repro/v1",
+  "claim_id": "2610.33647/table-6",
+  "metric": "FuseLSE speedup over torch.compile, (B, N) = (512, 128256) float32, H100",
+  "reported": 1.82,
+  "measured": 1.84,
+  "tolerance": "verdict rule in scripts/make_report.py: correctness within 1e-4 and every speedup >= 1.5x after subtracting one std",
+  "verdict": "verified",
+  "entrypoint": "reproduce.sh",
+  "hardware": "1x H100 80GB HBM3 on Modal (H200 row: 1x H200 on Modal)",
+  "runtime_min": 5,
+  "ran_on_modal": true,
+  "rows": [
+    {"gpu": "H100", "method": "fuselse", "paper_ms": 0.0894, "measured_ms": 0.0889},
+    {"gpu": "H100", "method": "torch_compile", "paper_ms": 0.163, "measured_ms": 0.1636},
+    {"gpu": "H100", "method": "xla", "paper_ms": 0.184, "measured_ms": 0.1851},
+    {"gpu": "H200", "method": "fuselse", "paper_ms": 0.0674, "measured_ms": 0.0670},
+    {"gpu": "H200", "method": "torch_compile", "paper_ms": 0.12, "measured_ms": 0.1204},
+    {"gpu": "H200", "method": "xla", "paper_ms": 0.134, "measured_ms": 0.1331}
+  ],
+  "raw_results": ["results/nvidia_h100_80gb_hbm3.json", "results/nvidia_h200.json"],
+  "logs": "logs/",
+  "agent_trace": "https://huggingface.co/datasets/yhna/agent-trace-fuselse-repro-neurips26"
+}
