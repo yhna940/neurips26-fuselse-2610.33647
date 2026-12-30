@@ -4,11 +4,16 @@
 fused kernel for float32 CUDA tensors reduced over the last dimension and
 falls back to `torch.logsumexp` otherwise, as upstream's wrapper does.
 The raw kernels take a contiguous float32 `[B, N]` tensor.
+
+`cross_entropy` and `logsumexp_fp32` are additions of this repository, not
+upstream FuseLSE (see `_ext.py`): they take float32 or bfloat16 logits and
+accumulate in float32, so a bfloat16 model needs no float32 copy of its logits.
 """
 
 import torch
 
 from ._autograd import make_fuselse_logsumexp
+from ._ext import cross_entropy, logsumexp_fp32
 from ._ops import add_op_namespace_prefix, ops
 
 
@@ -47,6 +52,8 @@ logsumexp = make_fuselse_logsumexp(ops, robust=True)
 logsumexp.__doc__ = "Drop-in for torch.logsumexp(x, dim=-1, keepdim=False) with autograd (robust kernel)."
 
 __all__ = [
+    "cross_entropy",
+    "logsumexp_fp32",
     "logsumexp",
     "onepass_lse_float",
     "onepass_lse_float_robust",

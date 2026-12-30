@@ -18,7 +18,11 @@ src = [
 [kernel.fuselse]
 language = "cpp-cuda"
 depends = ["torch"]
-src = ["fuselse_cuda/fused_fp32_kernel.cu"]
+src = [
+  "fuselse_cuda/fused_fp32_kernel.cu",
+  # Added in this repository, not upstream: bfloat16 input and a fused cross-entropy.
+  "fuselse_cuda/cross_entropy_ext.cu",
+]
 # Upstream builds this kernel with `-O3 --use_fast_math`; keep the same code
 # generation as the kernel measured in the reproduction.
 cuda-flags = ["--use_fast_math"]
