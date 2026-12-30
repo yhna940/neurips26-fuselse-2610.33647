@@ -54,7 +54,9 @@ def test_cross_entropy_matches_torch(fuselse, device, dtype, reduction, V):
     out.backward(g.float())
     ref.backward(g)
     assert x.grad.dtype == dtype
-    tol = 1e-6 if dtype == torch.float32 else 1e-3 * (g.abs().max().item() if reduction != "mean" else 1.0)
+    # --use_fast_math exp: ~1e-6 relative error per element, so scale with the upstream gradient.
+    gmax = g.abs().max().item() if reduction != "mean" else 1.0
+    tol = (1e-5 if dtype == torch.float32 else 1e-3) * gmax
     torch.testing.assert_close(x.grad.double(), ref_x.grad, atol=max(tol, 1e-6), rtol=0)
     assert (x.grad[::7] == 0).all()
 
