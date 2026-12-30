@@ -269,6 +269,7 @@ A run writes `results/<gpu>.json`, `logs/<gpu>/`, and `REPORT.md`, and runs `scr
 | `third_party/fuselse/` | the authors' code, unmodified |
 | `explainer/` | the explainer page (static Hugging Face Space), `hero.gif`, and `results.svg`; numbers generated from `results/` |
 | `kernel/` | the FuseLSE kernel packaged for the Hugging Face `kernels` library, built and published to [`yhna/fuselse-kernel`](https://huggingface.co/yhna/fuselse-kernel) (a model repository: Kernel Hub access is pending); see `kernel/README.md` |
+| `e2e/` | the packaged kernel inside a Llama-3.2-1B-shaped training step and scoring pass, including this repository's bfloat16 cross-entropy (not upstream); see `e2e/README.md` |
 
 ## Verdict rule
 
