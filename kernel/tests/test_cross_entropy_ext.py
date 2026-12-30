@@ -32,8 +32,9 @@ def test_logsumexp_fp32_grad(fuselse, device, dtype):
     fuselse.logsumexp_fp32(x).backward(g)
     torch.logsumexp(ref, -1).backward(g.double())
     assert x.grad.dtype == dtype
-    tol = 1e-5 if dtype == torch.float32 else 4e-3
-    torch.testing.assert_close(x.grad.double(), ref.grad, atol=tol, rtol=0)
+    # A bfloat16 gradient carries bfloat16 rounding (2^-8 relative) on top of the math.
+    rtol = 1e-5 if dtype == torch.float32 else 8e-3
+    torch.testing.assert_close(x.grad.double(), ref.grad, atol=1e-5, rtol=rtol)
 
 
 @pytest.mark.kernels_ci
@@ -54,10 +55,12 @@ def test_cross_entropy_matches_torch(fuselse, device, dtype, reduction, V):
     out.backward(g.float())
     ref.backward(g)
     assert x.grad.dtype == dtype
-    # --use_fast_math exp: ~1e-6 relative error per element, so scale with the upstream gradient.
+    # --use_fast_math exp gives ~1e-6 relative error per element, so the absolute tolerance
+    # scales with the upstream gradient; a bfloat16 gradient adds 2^-8 relative rounding.
     gmax = g.abs().max().item() if reduction != "mean" else 1.0
-    tol = (1e-5 if dtype == torch.float32 else 1e-3) * gmax
-    torch.testing.assert_close(x.grad.double(), ref_x.grad, atol=max(tol, 1e-6), rtol=0)
+    atol = max((1e-5 if dtype == torch.float32 else 1e-4) * gmax, 1e-7)
+    rtol = 1e-5 if dtype == torch.float32 else 8e-3
+    torch.testing.assert_close(x.grad.double(), ref_x.grad, atol=atol, rtol=rtol)
     assert (x.grad[::7] == 0).all()
 
 
@@ -73,7 +76,7 @@ def test_cross_entropy_3d_and_offset_storage(fuselse, device):
     torch.testing.assert_close(out.double(), ref, atol=2e-4, rtol=1e-5)
     out.backward()
     ref.backward()
-    torch.testing.assert_close(x.grad.double(), ref_x.grad, atol=1e-4, rtol=0)
+    torch.testing.assert_close(x.grad.double(), ref_x.grad, atol=1e-5, rtol=8e-3)
 
 
 @pytest.mark.kernels_ci
