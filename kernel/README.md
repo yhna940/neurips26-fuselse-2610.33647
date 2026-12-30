@@ -17,6 +17,7 @@ It is not on the Kernel Hub. Since `kernels` 0.14, `get_kernel` loads only `kern
 | path | role |
 |---|---|
 | `fuselse_cuda/fused_fp32_kernel.cu` | the kernel, generated from `third_party/fuselse/fuselse/gpu/` by `sync_from_vendor.py` |
+| `fuselse_cuda/cross_entropy_ext.cu`, `torch-ext/fuselse/_ext.py` | **added in this repository, not upstream**: bfloat16 input and a fused cross-entropy on the same single-pass merge |
 | `torch-ext/torch_binding.{h,cpp}` | registers the three kernel functions as Torch ops |
 | `torch-ext/fuselse/` | Python API; `_autograd.py` is generated from upstream `autograd.py` |
 | `sync_from_vendor.py` | regenerates the vendored files (`--check` fails if they are stale) |

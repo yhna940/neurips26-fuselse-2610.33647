@@ -37,6 +37,8 @@ lse = fuselse.onepass_lse_float(logits)          # raw kernel: contiguous float3
 | `onepass_lse_float(x)` | the fast kernel measured in the paper. Assumes finite inputs. |
 | `onepass_lse_float_robust(x)` | same kernel with IEEE NaN and ±inf handling. |
 | `onepass_lse_float_backward(grad, x, lse)` | gradient `grad * exp(x - lse)` using the saved forward output. |
+| `cross_entropy(logits, target, ignore_index=-100, reduction="mean")` | **Addition, not upstream.** `F.cross_entropy(logits.float(), target)` for float32 or bfloat16 logits without a float32 copy: one single-pass read forward, one pass backward writing `softmax - one_hot` in the logits' dtype. |
+| `logsumexp_fp32(x)` | **Addition, not upstream.** Logsumexp over the last dim of a float32 or bfloat16 tensor, accumulated and returned in float32 (robust merge), with autograd. |
 
 The ops have fake implementations, so they work under `torch.compile(fullgraph=True)`.
 
@@ -53,6 +55,10 @@ The ops have fake implementations, so they work under `torch.compile(fullgraph=T
 
 Max abs error against `torch.logsumexp`: 9.5e-06. The numbers come from an independent reproduction of the paper's Table 6, which matched the paper's H100 row within 0.6%. That run built the kernel with `torch.utils.cpp_extension`; this package compiles the same source with the same `--use_fast_math` flag.
 
+## Additions in this package (not upstream)
+
+Upstream's kernel takes float32 input. In a bfloat16 training step that means materializing a float32 copy of the logits, which costs more than the logsumexp. `fuselse_cuda/cross_entropy_ext.cu` and `torch-ext/fuselse/_ext.py` are written for this package, not by the FuseLSE authors. They reuse upstream's design (one block per row, 16-byte vector loads, the pairwise merge, warp and block reduction) for float32 or bfloat16 input with float32 accumulation, and add a fused cross-entropy.
+
 ## Differences from upstream
 
 - The CUDA source is upstream's `fused_fp32_kernel.cu` with `<torch/all.h>` in place of `<torch/extension.h>`. Its pybind11 module is replaced by Torch op registration.
@@ -61,4 +67,4 @@ Max abs error against `torch.logsumexp`: 9.5e-06. The numbers come from an indep
 
 ## License
 
-MIT, copyright 2026 the FuseLSE authors.
+MIT. The upstream kernel is copyright 2026 the FuseLSE authors; the additions above are by this package's author.
